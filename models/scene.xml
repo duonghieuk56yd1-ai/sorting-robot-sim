@@ -1,0 +1,5 @@
+<!-- Cảnh chính: kho + (sau này) đội robot. Mở bằng: python3 tools/view_world.py -->
+<mujoco model="sorting_scene">
+  <include file="world/warehouse.xml"/>
+  <!-- <include file="robot/fleet.xml"/>  thêm khi có robot.xml -->
+</mujoco>

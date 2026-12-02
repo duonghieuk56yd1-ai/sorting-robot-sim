@@ -1,0 +1,56 @@
+# Tham số kho phân loại dạng lưới ô.
+# Sửa file này rồi chạy: python3 tools/gen_world.py
+# Đơn vị: mét, trừ khi ghi "ô" (số ô lưới).
+
+grid:
+  cell: 0.8            # cạnh một ô lưới; robot ~0.5 m nằm gọn trong ô
+  border: 1            # viền xám quanh sàn (ô)
+
+floor:                 # sàn thép nâng, robot chạy trên mặt sàn
+  height: 1.5          # cao độ mặt sàn so với nền nhà
+  thickness: 0.08
+
+trunk:
+  rows: 6              # trục ngang chính chạy dọc kho (ô)
+
+fleet:
+  robots: 40           # số robot sẽ mô phỏng (= số dock sạc)
+  # vị trí xuất hiện: lấp dock sạc trước (robot nằm sạc chờ lệnh), dư thì đứng ở hàng 2 các dãy nhận hàng
+
+columns:               # các cột (làn cụt) vuông góc với trục chính
+  lane_width: 4        # làn rộng 4 ô: 2 ô sát lỗ để dừng thả hàng, 2 ô giữa để chạy vào/ra
+  # mỗi cột chiếm lane_width + 3 ô ngang: lỗ | làn x4 | lỗ | khe hở
+  bottom: 8            # số cột phía Nam trục chính
+  top_slots: [0, 1, 2, 5, 6, 7]   # vị trí cột phía Bắc; slot 3, 4 để trống cho khu nhận hàng
+  lane:
+    entry: 1           # hàng ô đầu làn sát trục chính, không có lỗ
+    holes: 8           # số hàng có lỗ thả hai bên  -> 16 lỗ mỗi cột
+
+hole:
+  size: 0.6            # miệng lỗ vuông; phần còn lại của ô là viền đỡ
+  bag_height: 1.3      # bao hứng treo dưới sàn
+
+induction:             # khu nhận hàng: 15 băng tải riêng nằm ngoài mép sàn phía Bắc, mỗi băng 1 dãy
+  slots: [3, 4]        # chỗ trống phía Bắc (giữa các cột) dành cho khu nhận hàng
+  count: 15            # số băng tải = số dãy robot xếp hàng nhận hàng
+  conveyor:
+    width: 0.6
+    length: 3.2        # đoạn băng nằm ngang ngoài sàn (m), chạy vào sàn từ phía Bắc
+    height: 0.9        # mặt băng cao hơn mặt sàn
+    speed: 0.3         # m/s, hàng chạy về phía Nam; băng dừng khi cảm biến quang báo máng đã có kiện
+  chute:               # máng dốc nối đầu băng xuống trên ô nhận hàng
+    top_out: 0.5       # đỉnh máng cách mép sàn ra phía ngoài (m)
+    overhang: 0.25     # đáy máng chìa vào trên ô nhận hàng (m)
+    bottom: 0.45       # đáy máng cao hơn mặt sàn (m); robot đứng dưới, khay nhận kiện
+    friction: 0.2      # mặt máng trơn vừa đủ để kiện tự trượt mà không lao quá nhanh
+  gate:                # cửa treo cuối máng, bản lề ngang ở trên: buông xuống chặn kiện,
+    pivot: 0.36        # lật lên (về phía robot) khi có robot đứng dưới để kiện trượt ra
+    open_deg: 80       # bản lề cao hơn đáy máng 0.36 m -> khe hở đủ cho kiện cao tới ~0.3 m
+
+charging:              # khu sạc riêng ở đầu Đông, 4 hàng: sạc | lối vào | lối vào | sạc
+  # mọi ô 2 hàng bên đều là ô sạc, có dock kiểu TurtleBot ở cạnh ngoài; trục chính xuyên qua giữa
+  to_edge: true        # kéo khu sạc ra sát mép Bắc / Nam của sàn (thêm 4 dock: 36 -> 40)
+  dock:
+    width: 0.4
+    depth: 0.12
+    height: 0.18

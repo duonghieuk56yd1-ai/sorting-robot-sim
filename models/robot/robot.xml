@@ -1,0 +1,82 @@
+<!-- SINH TỰ ĐỘNG bởi tools/gen_robot.py từ config/robot.yaml. Đừng sửa tay. -->
+<mujoco model="agv">
+  <compiler angle="degree"/>
+  <default>
+    <default class="visual">
+      <geom contype="0" conaffinity="0" group="1" density="0"/>
+    </default>
+  </default>
+  <worldbody>
+    <body name="agv" pos="0 0 0">
+      <freejoint name="root"/>
+      <!-- thân: khung + nắp + cản va đỏ trước/sau + dải đèn trạng thái -->
+      <geom name="chassis" type="box" pos="0 0 0.1225" size="0.25 0.22 0.0875" rgba="0.17 0.17 0.19 1" mass="24.0"/>
+      <geom class="visual" type="box" pos="0 0 0.214" size="0.23 0.2 0.004" rgba="0.24 0.24 0.27 1"/>
+      <geom class="visual" type="box" pos="0.258 0 0.085" size="0.012 0.21 0.035" rgba="0.62 0.07 0.09 1"/>
+      <geom class="visual" type="box" pos="-0.258 0 0.085" size="0.012 0.21 0.035" rgba="0.62 0.07 0.09 1"/>
+      <geom class="visual" type="box" pos="0 0.222 0.18" size="0.19 0.003 0.008" rgba="0.2 0.9 0.4 1"/>
+      <geom class="visual" type="box" pos="0 -0.222 0.18" size="0.19 0.003 0.008" rgba="0.2 0.9 0.4 1"/>
+      <!-- cảm biến khoảng cách ToF phía trước + camera đọc mã QR dưới gầm -->
+      <geom class="visual" type="box" pos="0.262 0 0.13" size="0.008 0.03 0.015" rgba="0.05 0.05 0.06 1"/>
+      <geom class="visual" type="cylinder" pos="0 0 0.033" size="0.03 0.003" rgba="0.05 0.05 0.06 1"/>
+      <site name="imu" pos="0 0 0.1225" size="0.01"/>
+      <site name="tof" pos="0.27 0 0.13" zaxis="1 0 0" size="0.01"/>
+      <camera name="qr_cam" pos="0 0 0.03" xyaxes="1 0 0 0 1 0" fovy="70"/>
+      <!-- bi đỡ: cầu không ma sát (condim 1, priority để bỏ qua ma sát sàn) -->
+      <geom name="caster_f" type="sphere" pos="0.19 0 0.02" size="0.02" condim="1" priority="1" rgba="0.62 0.64 0.67 1" mass="0.1"/>
+      <geom name="caster_b" type="sphere" pos="-0.19 0 0.02" size="0.02" condim="1" priority="1" rgba="0.62 0.64 0.67 1" mass="0.1"/>
+      <body name="wheel_l" pos="0 0.18 0.075">
+        <joint name="wheel_l" type="hinge" axis="0 1 0" damping="0.05"/>
+        <geom type="cylinder" size="0.075 0.0175" zaxis="0 1 0" rgba="0.08 0.08 0.09 1" mass="1.2" friction="1.2 0.01 0.001"/>
+        <geom class="visual" type="cylinder" size="0.04125 0.0195" zaxis="0 1 0" rgba="0.62 0.07 0.09 1"/>
+      </body>
+      <body name="wheel_r" pos="0 -0.18 0.075">
+        <joint name="wheel_r" type="hinge" axis="0 1 0" damping="0.05"/>
+        <geom type="cylinder" size="0.075 0.0175" zaxis="0 1 0" rgba="0.08 0.08 0.09 1" mass="1.2" friction="1.2 0.01 0.001"/>
+        <geom class="visual" type="cylinder" size="0.04125 0.0195" zaxis="0 1 0" rgba="0.62 0.07 0.09 1"/>
+      </body>
+      <!-- khay lật 1 phía: bản lề dọc thân ở mép phải, 2 gối đỡ bản lề trước / sau -->
+      <geom class="visual" type="box" pos="0.21 -0.24 0.24" size="0.015 0.025 0.04" rgba="0.62 0.64 0.67 1"/>
+      <geom class="visual" type="box" pos="-0.21 -0.24 0.24" size="0.015 0.025 0.04" rgba="0.62 0.64 0.67 1"/>
+      <body name="tray" pos="0 -0.24 0.27">
+        <joint name="tilt" type="hinge" axis="1 0 0" range="0 40" damping="2"/>
+        <geom class="visual" type="cylinder" fromto="-0.23 0 0 0.23 0 0" size="0.012" rgba="0.62 0.64 0.67 1"/>
+        <geom name="tray" type="box" pos="0 0.24 0.03" size="0.26 0.26 0.0075" rgba="0.93 0.93 0.94 1" mass="2.5" friction="0.5 0.005 0.0001"/>
+        <geom name="lip_f" type="box" pos="0.252 0.24 0.0525" size="0.008 0.26 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <geom name="lip_b" type="box" pos="-0.252 0.24 0.0525" size="0.008 0.26 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <geom name="lip_l" type="box" pos="0 0.492 0.0525" size="0.26 0.008 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <geom class="visual" type="box" pos="0 0.16 0.0075" size="0.02 0.02 0.015" rgba="0.62 0.64 0.67 1"/>
+      </body>
+      <!-- xi lanh khí nén: thân quay quanh chốt đáy, cần trượt ra; đầu cần nối khay (equality connect) -->
+      <body name="cyl_barrel" pos="0 -0.04 0.05" euler="9.972 0 0">
+        <joint name="cyl_base" type="hinge" axis="1 0 0" range="-60 60"/>
+        <geom class="visual" type="cylinder" fromto="0 0 0 0 0 0.201" size="0.0185" rgba="0.70 0.72 0.75 1" mass="0.5" density="1000"/>
+        <geom class="visual" type="cylinder" fromto="0 0 0.181 0 0 0.201" size="0.0205" rgba="0.62 0.07 0.09 1"/>
+        <geom class="visual" type="box" size="0.02 0.03 0.015" rgba="0.62 0.64 0.67 1"/>
+        <body name="cyl_rod" pos="0 0 0.1032">
+          <joint name="cyl" type="slide" axis="0 0 1" range="0 0.1127" armature="0.05" damping="400"/>
+          <geom class="visual" type="cylinder" fromto="0 0 0 0 0 0.1277" size="0.006" rgba="0.88 0.89 0.9 1" mass="0.15" density="1000"/>
+          <site name="rod_tip" pos="0 0 0.1277" size="0.008"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <connect name="cyl_to_tray" body1="cyl_rod" body2="tray" anchor="0 0 0.1277"/>
+  </equality>
+  <actuator>
+    <velocity name="wheel_l" joint="wheel_l" kv="10" ctrlrange="-25.0 25.0" forcerange="-20.0 20.0"/>
+    <velocity name="wheel_r" joint="wheel_r" kv="10" ctrlrange="-25.0 25.0" forcerange="-20.0 20.0"/>
+    <!-- xi lanh khí nén tác động đơn: ctrl = áp cấp vào (Pa), 0 = xả khí; lực = diện tích piston x áp -->
+    <cylinder name="cyl" joint="cyl" area="0.00049087" timeconst="0.08" ctrlrange="0 600000"/>
+  </actuator>
+  <sensor>
+    <jointpos name="enc_l" joint="wheel_l"/>
+    <jointpos name="enc_r" joint="wheel_r"/>
+    <jointpos name="tilt" joint="tilt"/>
+    <jointpos name="cyl_pos" joint="cyl"/>
+    <gyro name="gyro" site="imu"/>
+    <accelerometer name="accel" site="imu"/>
+    <rangefinder name="tof" site="tof"/>
+  </sensor>
+</mujoco>

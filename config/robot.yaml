@@ -1,0 +1,40 @@
+# Thông số robot AGV phân loại: dẫn động vi sai, khay lật 1 phía (sang phải) bằng xi lanh khí nén.
+# Đây là thông số cho mô phỏng; bản vẽ chi tiết làm trên phần mềm CAD sau.
+# Sửa file này rồi chạy: python3 tools/gen_robot.py
+# Hệ toạ độ robot: x tiến, y sang trái, z lên; gốc ở tâm hình chiếu trên mặt sàn.
+
+chassis:
+  length: 0.50          # dài (x); lọt gọn trong ô 0.8 m, chừa 15 cm mỗi bên
+  width: 0.44           # rộng (y)
+  bottom: 0.035         # gầm cao hơn sàn (m), đủ qua vạch sơn / khe tấm sàn
+  top: 0.21             # mặt trên thân
+  mass: 24.0            # kg (khung thép, pin, mạch)
+
+wheels:                 # 2 bánh chủ động ở giữa thân, quay ngược chiều nhau để quay tại chỗ
+  radius: 0.075         # bánh Ø150 mm
+  width: 0.035
+  track: 0.36           # khoảng cách 2 bánh
+  mass: 1.2
+  max_speed: 25.0       # rad/s ở bánh -> 1.9 m/s
+  torque: 20.0          # N.m tối đa mỗi bánh
+
+casters:                # 2 bi đỡ trước / sau, không ma sát (bi cầu tự lựa)
+  radius: 0.02
+  x: 0.19
+
+tray:                   # khay phẳng, bản lề dọc thân (trục x) ở MÉP PHẢI -> chỉ lật sang phải
+  size: 0.52            # khay vuông 0.52 x 0.52 m
+  thickness: 0.015
+  pivot_z: 0.27         # trục bản lề cao hơn sàn
+  hinge_inset: 0.02     # trục bản lề cách mép phải khay
+  lip: 0.03             # gờ chắn phía trước / sau và mép trái (mép phải để trống cho kiện trượt ra)
+  max_tilt_deg: 40      # góc lật tối đa (chặn cơ khí)
+  mass: 2.5
+
+cylinder:               # 1 xi lanh khí nén tác động đơn dưới khay: cấp khí -> đẩy mép trái lên; xả khí -> khay tự hạ
+  base: [0.0, -0.04, 0.05]   # chốt đáy trên khung (y, z; x = 0)
+  anchor_from_hinge: 0.16    # chốt đầu cần dưới khay, cách trục bản lề
+  bore: 0.025           # đường kính piston Ø25 mm
+  pressure: 600000      # áp khí cấp 6 bar (Pa)
+  timeconst: 0.08       # thời gian nạp khí (s)
+  flow_damping: 400     # cản do van tiết lưu (N.s/m): giới hạn tốc độ lật
