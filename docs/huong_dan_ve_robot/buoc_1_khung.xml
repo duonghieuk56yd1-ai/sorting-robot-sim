@@ -1,0 +1,29 @@
+<!-- Bước 1: khung file, sàn, thân tạm 1 khối hộp. Mở: python -m mujoco.viewer --mjcf=buoc_1_khung.xml  (hướng dẫn: HUONG_DAN.md) -->
+<mujoco model="buoc_1_khung">
+  <compiler angle="degree"/>
+  <default>
+    <default class="visual">
+      <!-- chi tiết chỉ để nhìn: không va chạm, không khối lượng -->
+      <geom contype="0" conaffinity="0" group="1" density="0"/>
+    </default>
+  </default>
+  <option timestep="0.004" integrator="implicitfast"/>
+  <visual>
+    <headlight ambient="0.35 0.35 0.35" diffuse="0.45 0.45 0.45"/>
+    <global azimuth="135" elevation="-25"/>
+  </visual>
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.95 0.95 0.96" rgb2="0.78 0.79 0.82" width="256" height="256"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.6 0.6 0.62" rgb2="0.55 0.55 0.57" width="200" height="200" mark="edge" markrgb="0.7 0.7 0.7"/>
+    <material name="floor" texture="grid" texrepeat="1 1" texuniform="true"/>
+  </asset>
+  <worldbody>
+    <light pos="1.5 -1.5 3" dir="-0.4 0.4 -1" diffuse="0.5 0.5 0.5"/>
+    <geom name="floor" type="plane" size="3 3 0.1" material="floor"/>
+    <body name="agv" pos="0 0 0">
+      <freejoint name="root"/>
+      <!-- ===== BƯỚC 1: thân tạm là 1 khối hộp 0.50 x 0.44, từ z = 0.035 (gầm) tới z = 0.21 (nóc) ===== -->
+      <geom name="chassis" type="box" pos="0 0 0.1225" size="0.25 0.22 0.0875" rgba="0.17 0.17 0.19 1" mass="24"/>
+    </body>
+  </worldbody>
+</mujoco>

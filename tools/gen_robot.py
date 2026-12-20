@@ -95,8 +95,11 @@ def build(cfg):
     <body name="agv" pos="0 0 0">
       <freejoint name="root"/>
 {chassis}      <geom class="visual" type="box" pos="0 0 {ch['top'] + 0.004:.4g}" size="{f(L / 2 - 0.02, W / 2 - 0.02, 0.004)}" rgba="0.24 0.24 0.27 1"/>
-      <geom class="visual" type="box" pos="{L / 2 + 0.008:.4g} 0 {ch['bottom'] + 0.05:.4g}" size="{f(0.012, W / 2 - 0.01, 0.035)}" rgba="{RED}"/>
-      <geom class="visual" type="box" pos="{-L / 2 - 0.008:.4g} 0 {ch['bottom'] + 0.05:.4g}" size="{f(0.012, W / 2 - 0.01, 0.035)}" rgba="{RED}"/>
+      <!-- cản va trước / sau: có va chạm (khối lượng tính trong thân); vùng site bao quanh = công tắc hành trình -->
+      <geom name="bumper_f" type="box" pos="{L / 2 + 0.008:.4g} 0 {ch['bottom'] + 0.05:.4g}" size="{f(0.012, W / 2 - 0.01, 0.035)}" rgba="{RED}" density="0"/>
+      <geom name="bumper_b" type="box" pos="{-L / 2 - 0.008:.4g} 0 {ch['bottom'] + 0.05:.4g}" size="{f(0.012, W / 2 - 0.01, 0.035)}" rgba="{RED}" density="0"/>
+      <site name="bumper_f" type="box" pos="{L / 2 + 0.012:.4g} 0 {ch['bottom'] + 0.05:.4g}" size="{f(0.012, W / 2 - 0.008, 0.037)}" rgba="1 0 0 0.15"/>
+      <site name="bumper_b" type="box" pos="{-L / 2 - 0.012:.4g} 0 {ch['bottom'] + 0.05:.4g}" size="{f(0.012, W / 2 - 0.008, 0.037)}" rgba="1 0 0 0.15"/>
       <geom class="visual" type="box" pos="0 {W / 2 + 0.002:.4g} {ch['top'] - 0.03:.4g}" size="{f(L / 2 - 0.06, 0.003, 0.008)}" rgba="0.2 0.9 0.4 1"/>
       <geom class="visual" type="box" pos="0 {-W / 2 - 0.002:.4g} {ch['top'] - 0.03:.4g}" size="{f(L / 2 - 0.06, 0.003, 0.008)}" rgba="0.2 0.9 0.4 1"/>
       <!-- bi đỡ: cầu không ma sát (condim 1, priority để bỏ qua ma sát sàn) -->
@@ -202,6 +205,10 @@ def build(cfg):
     <rangefinder name="cliff_br" site="cliff_br"/>
     <rangefinder name="parcel_f" site="parcel_f"/>
     <rangefinder name="parcel_b" site="parcel_b"/>
+    <touch name="bumper_f" site="bumper_f"/>
+    <touch name="bumper_b" site="bumper_b"/>
+    <!-- cảm biến áp: lực xi lanh / diện tích piston -->
+    <actuatorfrc name="cyl_force" actuator="cyl"/>
   </sensor>
 </mujoco>
 """

@@ -71,7 +71,7 @@ def warehouse(gm, cfg, grid, stamp):
                                  (hs + 0.04, hs + 0.04, bag_h), CHARCOAL, 0.9))
     # mã QR ở tâm ô robot đi
     qr = [(x, y, fz + 0.002) for k in "TILC" for x, y, _ in groups[k]]
-    out.markers.append(cube_list("qr", next(ids), stamp, qr, (0.1, 0.1, 0.004), DARK))
+    out.markers.append(cube_list("qr", next(ids), stamp, qr, (cfg["grid"]["qr"], cfg["grid"]["qr"], 0.004), DARK))
 
     # 15 dãy nhận hàng: băng tải + máng dốc + cửa treo
     cv = gm["conveyor"]

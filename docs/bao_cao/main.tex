@@ -245,7 +245,8 @@ Dẫn động & Vi sai, 2 bánh Ø150 ở giữa thân, khoảng cách bánh 0.3
 Bánh đỡ & 2 bi cầu Ø40 trước và sau\\
 Khay & 0.52 × 0.52 m, mặt khay cao 0.31 m; gờ chắn 3 cm ở trước, sau và trái, mép phải để trống\\
 Bản lề khay & Trục dọc thân ở mép phải khay, cách mép 2 cm, cao 0.27 m; chặn cơ khí ở 40°\\
-Xi lanh khí nén & 1 cây tác động đơn Ø25, hành trình 108 mm; chốt đáy trên khung, chốt đầu cần dưới khay cách bản lề 0.16 m\\
+Xi lanh khí nén & 1 cây tác động đơn Ø25, hành trình 108 mm; chốt đáy trên khung, chốt đầu cần dưới khay cách bản lề 0.16 m; đặt lệch lên trước 0.12 m để chừa tâm thân cho camera QR\\
+Hốc camera QR & Hốc vuông 130 × 130 mm khoét ở tâm thân, tấm đáy có lỗ cùng cỡ; camera nằm trong hốc, cao 115 mm, nhìn xuống sàn qua lỗ\\
 Cản va & 2 thanh đỏ trước và sau, có công tắc hành trình\\
 Cảm biến & 18 cảm biến thuộc 9 loại, bố trí ở chương \ref{ch:cam-bien}\\
 Tổng khối lượng & 30 kg không tải, 35 kg khi chở kiện 5 kg\\
@@ -253,8 +254,8 @@ Tổng khối lượng & 30 kg không tải, 35 kg khi chở kiện 5 kg\\
 
 \hinh{3_1_cau_tao}{Cấu tạo AGV (thân và khay vẽ trong suốt để thấy xi lanh, bản lề và bánh)}{fig:cau-tao}
 \hinh{3_2_mat_truoc}{Mặt trước: xả khí thì khay nằm ngang; cấp khí 6 bar, cần đẩy 108 mm, khay lật sang phải 40°}{fig:mat-truoc}
-\hinh[0.9\textwidth]{3_3_gam}{Gầm xe: 2 bánh chủ động ở giữa, 2 bi đỡ trước và sau, camera đọc QR ở tâm}{fig:gam}
-\hinh{3_4_tach_lop}{Hình tách lớp, từ dưới lên: gầm (bi đỡ, cảm biến hụt sàn, camera QR) → tấm đáy với các khối nặng đặt thấp (pin, driver, máy nén, bình khí, xi lanh) và 2 bánh kéo ra hai bên → tầng mạch trên tấm mica → vỏ thân → bản lề → khay. Linh kiện bên trong là khối minh hoạ đúng cỡ đề xuất, chưa phải bản vẽ CAD}{fig:tach-lop}
+\hinh[0.9\textwidth]{3_3_gam}{Gầm xe: 2 bánh chủ động ở giữa, 2 bi đỡ trước và sau, camera đọc QR trong hốc ở tâm}{fig:gam}
+\hinh{3_4_tach_lop}{Hình tách lớp, từ dưới lên: gầm (bi đỡ, cảm biến hụt sàn) → tấm đáy khoét lỗ cho camera QR, với các khối nặng đặt thấp (pin, driver, máy nén, bình khí, xi lanh) và 2 bánh kéo ra hai bên → tầng mạch trên tấm mica → vỏ thân → bản lề → khay. Linh kiện bên trong là khối minh hoạ đúng cỡ đề xuất, chưa phải bản vẽ CAD}{fig:tach-lop}
 
 \section{Tính toán động cơ bánh}
 
@@ -319,8 +320,8 @@ Toạ độ tính từ tâm robot trên mặt sàn: $x$ hướng tiến, $y$ san
 \caption{Bảng cảm biến: vị trí lắp và lý do bố trí}\label{tab:cam-bien}\\\toprule
 \hd{Cảm biến} & \hd{SL} & \hd{Vị trí lắp $(x, y, z)$} & \hd{Hướng, vùng nhìn} & \hd{Bước} & \hd{Vì sao đặt ở đó}\\\midrule\endfirsthead
 \toprule\hd{Cảm biến} & \hd{SL} & \hd{Vị trí lắp $(x, y, z)$} & \hd{Hướng, vùng nhìn} & \hd{Bước} & \hd{Vì sao đặt ở đó}\\\midrule\endhead
-Camera global shutter OV9281 + đèn LED vòng & 1 & (0, 0, 30), tâm gầm & Nhìn thẳng xuống, góc nhìn 70° & 2, 5, 7 & Đúng tâm quay nên mã QR luôn ở giữa ảnh khi quay; sát sàn, có đèn riêng nên không phụ thuộc ánh sáng kho\\
-IMU BNO085 & 1 & (0, 0, 65), tấm đáy & – & 2, 5 & Trên trục quay, khung cứng, xa động cơ nên ít rung và ít nhiễu từ\\
+Camera global shutter OV9281 + đèn LED vòng & 1 & (0, 0, 115), trong hốc ở tâm thân & Nhìn thẳng xuống qua lỗ tấm đáy, góc nhìn 70°, thấy 161 × 161 mm trên sàn & 2, 5, 7 & Đúng tâm quay nên mã QR luôn ở giữa ảnh khi quay. Gầm chỉ cao 35 mm: đặt sát gầm thì chỉ thấy 42 mm, không chứa nổi mã 80 mm; lùi lên 115 mm thì thấy trọn mã khi robot lệch tâm ô tới 4 cm. Có đèn riêng nên không phụ thuộc ánh sáng kho\\
+IMU BNO085 & 1 & (0, 0, 147), ngay trên hốc camera & – & 2, 5 & Trên trục quay, khung cứng, xa động cơ nên ít rung và ít nhiễu từ\\
 Encoder trong động cơ bánh & 2 & (0, ±180, 75) & – & 2, 5 & Có sẵn trong động cơ BLDC; đo quãng đường giữa 2 mã QR\\
 ToF 8×8 vùng VL53L5CX & 2 & (±267, 0, 140), trước và sau & Chúc xuống 5°, 45° × 45°, xa 1.2 m & 2, 4, 5 & Dưới khay nên không bị che kể cả khi khay lật; chúc 5° để thấy cả kiện thấp rơi trên đường; mặt sau cần vì robot lùi\\
 ToF tầm ngắn VL6180X (hụt sàn) & 4 & (±215, ±190, 26), 4 góc gầm & Nhìn thẳng xuống & Mọi bước & Nằm ngoài bánh ($y = 180$) và bi đỡ ($x = 190$) nên thấy mép lỗ trước bánh; có sàn đo 26 mm, trên lỗ đo xa hơn hẳn\\
@@ -336,8 +337,8 @@ Ngoài cảm biến, mặt trước có 2 tiếp điểm sạc ngay dưới cả
 
 \hinh{4_1_cam_bien_truoc}{Bố trí cảm biến nhìn từ phía trước: ToF trước, tiếp điểm sạc, cảm biến có kiện trên gờ khay, công tắc khay hạ hết, công tắc từ trên xi lanh, IMU, cảm biến áp}{fig:cb-truoc}
 \hinh{4_2_cam_bien_sau}{Bố trí cảm biến nhìn từ phía sau: ToF sau, nút dừng khẩn, cản va sau, bình khí có cảm biến áp}{fig:cb-sau}
-\hinh[0.9\textwidth]{4_3_cam_bien_gam}{Gầm xe: 4 cảm biến hụt sàn ở 4 góc, nằm ngoài bánh và bi đỡ; camera QR có đèn LED vòng ở đúng tâm quay}{fig:cb-gam}
-\hinh{4_4_bo_tri_2d}{Hình chiếu bằng (robot trong ô lưới 800 mm) và hình chiếu cạnh: vùng nhìn của 2 ToF, độ cao lắp, tia hụt sàn}{fig:cb-2d}
+\hinh[0.9\textwidth]{4_3_cam_bien_gam}{Gầm xe: 4 cảm biến hụt sàn ở 4 góc, nằm ngoài bánh và bi đỡ; camera QR có đèn LED vòng nằm trong hốc ở đúng tâm quay}{fig:cb-gam}
+\hinh{4_4_bo_tri_2d}{Hình chiếu bằng (robot trong ô lưới 800 mm) và hình chiếu cạnh: vùng nhìn của 2 ToF và camera QR, độ cao lắp, tia hụt sàn}{fig:cb-2d}
 
 \section{Kiểm tra trong mô phỏng}
 
@@ -348,7 +349,11 @@ ToF trước / sau, đường trống & 1.60 m (tia chạm sàn) & Đúng như t
 Có kiện, khay trống & Không thấy gì & –\\
 Có kiện, đặt 1 kiện 0.30 × 0.20 m lệch về phía trước & Tia trước 0.14 m, tia sau không thấy & Cần 2 tia, báo có kiện khi 1 trong 2 tia dưới 0.45 m\\
 Có kiện, sau khi lật khay 40° & 0.90 m và 0.96 m (tia chạm sàn) & Kiện đã ra hết, khay trống\\
+Camera QR, robot lệch tâm ô tới 3.5 cm, quay 0°, ±90°, 45°, 183° & Vị trí sai dưới 1 mm, hướng sai dưới 0.2° & Đọc mã từ ảnh: tâm vết tối cho độ lệch, hướng cạnh cho góc quay (theo modulo 90°, phần còn lại lấy từ IMU)\\
+Camera QR, robot lệch 7 cm hoặc lệch 3 cm và quay 30° & Không thấy trọn mã & Bỏ qua lần đọc này, đi tiếp bằng encoder + IMU tới mã sau\\
 \end{bang}
+
+\hinh{4_5_camera_qr}{Camera QR: gầm xe nhìn từ dưới lên (camera trong hốc ở tâm) và ảnh camera thấy ở 8 vị trí, hướng khác nhau quanh tâm ô (chạy \texttt{tools/check\_qr\_cam.py})}{fig:cb-qr}
 
 % ================================================================ 5
 \chapter{Robot – phần điện tử}\label{ch:dien-tu}
@@ -591,11 +596,11 @@ Bài thử chạy với 40 robot trong kho, chỉ robot R01 làm việc.
 
 \begin{bang}{@{}Y r@{}}{Thời gian từng chặng của một vòng giao hàng (R01)}\label{tab:mot-vong}
 \hd{Chặng} & \hd{Thời gian (s)}\\\midrule\endhead
-Dock → ô nhận hàng N01 & 39.7\\
+Dock → ô nhận hàng N01 & 39.9\\
 Chờ kiện rơi vào khay & 1.0\\
-Lùi ra khỏi gầm máng → ô cạnh lỗ H109 & 43.8\\
+Lùi ra khỏi gầm máng → ô cạnh lỗ H109 & 44.3\\
 Quay cho lỗ bên phải, lật khay & 3.2\\
-Về dock & 28.8\\
+Về dock & 29.3\\
 \end{bang}
 
 Kiện vào đúng bao H109, robot về dock lệch 1.8 cm.

@@ -268,10 +268,10 @@ def drawing():
     a1.add_patch(Rectangle((-qv, -qv), 2 * qv, 2 * qv, fc=BLUE, alpha=0.10, ec=BLUE, ls="--"))   # vùng camera nhìn
     a1.add_patch(Rectangle((-se["qr_well"] / 2, -se["qr_well"] / 2), se["qr_well"], se["qr_well"], fc="none",
                            ec="#2A2A2E", lw=1))                                          # hốc camera
-    a1.add_patch(Rectangle((-0.05, -0.05), 0.1, 0.1, fc="none", ec="#2A2A2E", ls=":", lw=1))   # mã QR 100 mm
+    a1.add_patch(Rectangle((-0.04, -0.04), 0.08, 0.08, fc="none", ec="#2A2A2E", ls=":", lw=1))   # mã QR 80 mm
     for xy, t, ha in (((0.42, 0.2), "ToF trước\n45° × 45°, đến 1.2 m", "left"),
                       ((-0.42, 0.2), "ToF sau\n(lùi ra khỏi máng, dock)", "right"),
-                      ((0.03, 0.09), f"Camera QR trong hốc: thấy {2 * qv * 1000:.0f} × {2 * qv * 1000:.0f}", "left"),
+                      ((-0.2, 0.1), f"Camera QR trong hốc ở tâm:\nthấy {2 * qv * 1000:.0f} × {2 * qv * 1000:.0f} trên sàn", "left"),
                       ((0.27, -0.2), "Hụt sàn ×4\n(215, ±190)", "left"),
                       ((0.0, 0.30), "Có kiện ×2 trên gờ trái, chiếu sang phải", "center")):
         a1.text(*xy, t, ha=ha, fontsize=10.5, color=BLUE, weight="bold")
@@ -303,11 +303,14 @@ def drawing():
         a2.add_patch(Rectangle((sx * se["cliff_x"] - 0.012, ch["bottom"] - 0.008), 0.024, 0.008, fc=BLUE))
     # camera QR trong hốc ở tâm, nhìn xuống: hình nón nhìn chạm sàn rộng 2 * qv
     zq, hw = se["qr_cam_z"], se["qr_well"] / 2
-    a2.add_patch(Rectangle((-hw, ch["bottom"]), 2 * hw, zq + 0.02 - ch["bottom"], fc="white", ec="#2A2A2E", lw=1))
-    a2.add_patch(Polygon([(0, zq), (qv, 0), (-qv, 0)], fc=BLUE, alpha=0.15, ec=BLUE))
-    a2.add_patch(Rectangle((-0.014, zq), 0.028, 0.016, fc=BLUE))
-    a2.text(0.0, zq + 0.07, f"camera QR cao {zq * 1000:.0f}:\nthấy {2 * qv * 1000:.0f} mm trên sàn", fontsize=10,
-            color=BLUE, weight="bold", ha="center")
+    # (bánh che tâm thân khi nhìn ngang: hốc vẽ nét đứt như đường khuất)
+    a2.add_patch(Rectangle((-hw, ch["bottom"]), 2 * hw, zq + 0.02 - ch["bottom"], fc="none", ec="#2A2A2E", lw=1,
+                           ls="--", zorder=5))
+    a2.add_patch(Polygon([(0, zq), (qv, 0), (-qv, 0)], fc=BLUE, alpha=0.25, ec=BLUE, zorder=5))
+    a2.add_patch(Rectangle((-0.014, zq), 0.028, 0.016, fc=BLUE, zorder=6))
+    a2.annotate("", (-qv, -0.012), (qv, -0.012), arrowprops=dict(arrowstyle="<->", color=BLUE))
+    a2.text(0.0, -0.075, f"camera QR trong hốc, cao {zq * 1000:.0f}: thấy {2 * qv * 1000:.0f} mm trên sàn",
+            fontsize=10, color=BLUE, weight="bold", ha="center", va="top")
     a2.annotate("", (0.62, 0), (0.62, se["tof_z"]), arrowprops=dict(arrowstyle="<->", color=GREY))
     a2.text(0.63, se["tof_z"] / 2, f"{se['tof_z'] * 1000:.0f}", va="center", color=GREY)
     a2.annotate("", (-0.62, 0), (-0.62, 0.308), arrowprops=dict(arrowstyle="<->", color=GREY))
@@ -315,7 +318,7 @@ def drawing():
     a2.text(0.27, 0.27, "ToF chúc xuống 5°:\nthấy cả kiện rơi trên sàn", fontsize=10.5, color=BLUE, weight="bold")
     a2.text(-0.05, -0.04, "tia hụt sàn: 26 mm khi có sàn", fontsize=10, color=BLUE, ha="center", va="top")
     a2.set_xlim(-0.8, 0.85)
-    a2.set_ylim(-0.12, 0.45)
+    a2.set_ylim(-0.14, 0.45)
     a2.set_aspect("equal")
     a2.set_title("Hình chiếu cạnh (kích thước mm)", fontsize=15, weight="bold")
     a2.axis("off")

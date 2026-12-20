@@ -1,0 +1,67 @@
+<!-- Bước 4: khay lật và bản lề. Mở: python -m mujoco.viewer --mjcf=buoc_4_khay.xml  (hướng dẫn: HUONG_DAN.md) -->
+<mujoco model="buoc_4_khay">
+  <compiler angle="degree"/>
+  <default>
+    <default class="visual">
+      <!-- chi tiết chỉ để nhìn: không va chạm, không khối lượng -->
+      <geom contype="0" conaffinity="0" group="1" density="0"/>
+    </default>
+  </default>
+  <option timestep="0.004" integrator="implicitfast"/>
+  <visual>
+    <headlight ambient="0.35 0.35 0.35" diffuse="0.45 0.45 0.45"/>
+    <global azimuth="135" elevation="-25"/>
+  </visual>
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.95 0.95 0.96" rgb2="0.78 0.79 0.82" width="256" height="256"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.6 0.6 0.62" rgb2="0.55 0.55 0.57" width="200" height="200" mark="edge" markrgb="0.7 0.7 0.7"/>
+    <material name="floor" texture="grid" texrepeat="1 1" texuniform="true"/>
+  </asset>
+  <worldbody>
+    <light pos="1.5 -1.5 3" dir="-0.4 0.4 -1" diffuse="0.5 0.5 0.5"/>
+    <geom name="floor" type="plane" size="3 3 0.1" material="floor"/>
+    <body name="agv" pos="0 0 0">
+      <freejoint name="root"/>
+      <!-- ===== BƯỚC 2: thân có hốc camera 130 x 130 mm ở tâm =====
+           phần trên đặc: z 0.135 -> 0.21 | 4 khối quanh hốc: z 0.035 -> 0.135. Tổng 24 kg, chia theo thể tích -->
+      <geom name="chassis"   type="box" pos="0 0 0.1725"       size="0.25 0.22 0.0375"     rgba="0.17 0.17 0.19 1" mass="10.76"/>
+      <geom name="chassis_f" type="box" pos="0.1575 0 0.085"   size="0.0925 0.22 0.05"     rgba="0.17 0.17 0.19 1" mass="5.307"/>
+      <geom name="chassis_b" type="box" pos="-0.1575 0 0.085"  size="0.0925 0.22 0.05"     rgba="0.17 0.17 0.19 1" mass="5.307"/>
+      <geom name="chassis_l" type="box" pos="0 0.1425 0.085"   size="0.065 0.0775 0.05"    rgba="0.17 0.17 0.19 1" mass="1.314"/>
+      <geom name="chassis_r" type="box" pos="0 -0.1425 0.085"  size="0.065 0.0775 0.05"    rgba="0.17 0.17 0.19 1" mass="1.314"/>
+      <!-- nắp thân (chỉ để nhìn) -->
+      <geom class="visual" type="box" pos="0 0 0.214" size="0.23 0.2 0.004" rgba="0.24 0.24 0.27 1"/>
+
+      <!-- ===== BƯỚC 3: 2 bánh chủ động Ø150 (r = 0.075), cách nhau 0.36 m; 2 bi đỡ Ø40 không ma sát ===== -->
+      <geom name="caster_f" type="sphere" pos="0.19 0 0.02"  size="0.02" condim="1" priority="1" rgba="0.62 0.64 0.67 1" mass="0.1"/>
+      <geom name="caster_b" type="sphere" pos="-0.19 0 0.02" size="0.02" condim="1" priority="1" rgba="0.62 0.64 0.67 1" mass="0.1"/>
+      <body name="wheel_l" pos="0 0.18 0.075">
+        <joint name="wheel_l" type="hinge" axis="0 1 0" damping="0.05"/>
+        <geom type="cylinder" size="0.075 0.0175" zaxis="0 1 0" rgba="0.08 0.08 0.09 1" mass="1.2" friction="1.2 0.01 0.001"/>
+        <geom class="visual" type="cylinder" size="0.04125 0.0195" zaxis="0 1 0" rgba="0.62 0.07 0.09 1"/>
+      </body>
+      <body name="wheel_r" pos="0 -0.18 0.075">
+        <joint name="wheel_r" type="hinge" axis="0 1 0" damping="0.05"/>
+        <geom type="cylinder" size="0.075 0.0175" zaxis="0 1 0" rgba="0.08 0.08 0.09 1" mass="1.2" friction="1.2 0.01 0.001"/>
+        <geom class="visual" type="cylinder" size="0.04125 0.0195" zaxis="0 1 0" rgba="0.62 0.07 0.09 1"/>
+      </body>
+
+      <!-- ===== BƯỚC 4: khay 0.52 x 0.52, bản lề dọc thân ở mép phải (y = -0.24), cao 0.27 m, lật 0..40 độ ===== -->
+      <geom class="visual" type="box" pos="0.21 -0.24 0.24"  size="0.015 0.025 0.04" rgba="0.62 0.64 0.67 1"/>
+      <geom class="visual" type="box" pos="-0.21 -0.24 0.24" size="0.015 0.025 0.04" rgba="0.62 0.64 0.67 1"/>
+      <body name="tray" pos="0 -0.24 0.27">
+        <joint name="tilt" type="hinge" axis="1 0 0" range="0 40" damping="2"/>
+        <geom class="visual" type="cylinder" fromto="-0.23 0 0 0.23 0 0" size="0.012" rgba="0.62 0.64 0.67 1"/>
+        <geom name="tray"  type="box" pos="0 0.24 0.03"       size="0.26 0.26 0.0075" rgba="0.93 0.93 0.94 1" mass="2.5" friction="0.5 0.005 0.0001"/>
+        <geom name="lip_f" type="box" pos="0.252 0.24 0.0525"  size="0.008 0.26 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <geom name="lip_b" type="box" pos="-0.252 0.24 0.0525" size="0.008 0.26 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <geom name="lip_l" type="box" pos="0 0.492 0.0525"     size="0.26 0.008 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <!-- động cơ BLDC liền bánh: lệnh = vận tốc góc (rad/s); 25 rad/s = 1.9 m/s; mô-men 3 N.m -->
+    <velocity name="wheel_l" joint="wheel_l" kv="10" ctrlrange="-25 25" forcerange="-3 3"/>
+    <velocity name="wheel_r" joint="wheel_r" kv="10" ctrlrange="-25 25" forcerange="-3 3"/>
+  </actuator>
+</mujoco>

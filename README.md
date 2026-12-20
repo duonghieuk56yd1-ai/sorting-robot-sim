@@ -45,6 +45,8 @@ python3 tools/run_fleet.py --view   # cả đội 40 AGV làm việc liên tục
 python3 tools/test_agv.py --view    # 1 AGV chạy xuống làn, lật khay đổ kiện vào bao
 ```
 
+Muốn tự vẽ lại robot từng bước (để hiểu từng chi tiết): [`docs/huong_dan_ve_robot/HUONG_DAN.md`](docs/huong_dan_ve_robot/HUONG_DAN.md).
+
 ## Xem trên RViz (ROS 2 Humble)
 
 ```bash

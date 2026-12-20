@@ -1,0 +1,36 @@
+<!-- Bước 2: thân có hốc camera ở tâm. Mở: python -m mujoco.viewer --mjcf=buoc_2_than.xml  (hướng dẫn: HUONG_DAN.md) -->
+<mujoco model="buoc_2_than">
+  <compiler angle="degree"/>
+  <default>
+    <default class="visual">
+      <!-- chi tiết chỉ để nhìn: không va chạm, không khối lượng -->
+      <geom contype="0" conaffinity="0" group="1" density="0"/>
+    </default>
+  </default>
+  <option timestep="0.004" integrator="implicitfast"/>
+  <visual>
+    <headlight ambient="0.35 0.35 0.35" diffuse="0.45 0.45 0.45"/>
+    <global azimuth="135" elevation="-25"/>
+  </visual>
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.95 0.95 0.96" rgb2="0.78 0.79 0.82" width="256" height="256"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.6 0.6 0.62" rgb2="0.55 0.55 0.57" width="200" height="200" mark="edge" markrgb="0.7 0.7 0.7"/>
+    <material name="floor" texture="grid" texrepeat="1 1" texuniform="true"/>
+  </asset>
+  <worldbody>
+    <light pos="1.5 -1.5 3" dir="-0.4 0.4 -1" diffuse="0.5 0.5 0.5"/>
+    <geom name="floor" type="plane" size="3 3 0.1" material="floor"/>
+    <body name="agv" pos="0 0 0">
+      <freejoint name="root"/>
+      <!-- ===== BƯỚC 2: thân có hốc camera 130 x 130 mm ở tâm =====
+           phần trên đặc: z 0.135 -> 0.21 | 4 khối quanh hốc: z 0.035 -> 0.135. Tổng 24 kg, chia theo thể tích -->
+      <geom name="chassis"   type="box" pos="0 0 0.1725"       size="0.25 0.22 0.0375"     rgba="0.17 0.17 0.19 1" mass="10.76"/>
+      <geom name="chassis_f" type="box" pos="0.1575 0 0.085"   size="0.0925 0.22 0.05"     rgba="0.17 0.17 0.19 1" mass="5.307"/>
+      <geom name="chassis_b" type="box" pos="-0.1575 0 0.085"  size="0.0925 0.22 0.05"     rgba="0.17 0.17 0.19 1" mass="5.307"/>
+      <geom name="chassis_l" type="box" pos="0 0.1425 0.085"   size="0.065 0.0775 0.05"    rgba="0.17 0.17 0.19 1" mass="1.314"/>
+      <geom name="chassis_r" type="box" pos="0 -0.1425 0.085"  size="0.065 0.0775 0.05"    rgba="0.17 0.17 0.19 1" mass="1.314"/>
+      <!-- nắp thân (chỉ để nhìn) -->
+      <geom class="visual" type="box" pos="0 0 0.214" size="0.23 0.2 0.004" rgba="0.24 0.24 0.27 1"/>
+    </body>
+  </worldbody>
+</mujoco>

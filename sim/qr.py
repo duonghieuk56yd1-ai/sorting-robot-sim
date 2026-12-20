@@ -1,6 +1,6 @@
 """Đọc mã QR dưới sàn bằng camera gầm (qr_cam) của AGV.
 
-Mã QR trong kho là 1 ô vuông tối 100 mm ở tâm mỗi ô lưới 0.8 m. Bộ đọc chỉ cần tìm ra ô vuông đó trong ảnh:
+Mã QR trong kho là 1 ô vuông tối 80 mm (config/warehouse.yaml: grid.qr) ở tâm mỗi ô lưới 0.8 m. Bộ đọc chỉ cần tìm ra ô vuông đó trong ảnh:
   - tâm ô vuông lệch khỏi tâm ảnh bao nhiêu  -> robot lệch khỏi tâm ô bao nhiêu (x, y trong khung robot)
   - các cạnh ô vuông nghiêng bao nhiêu       -> hướng robot (theo modulo 90°, phần còn lại lấy từ IMU / encoder)
 Số hiệu ô (mã thật có ghi trong QR) suy ra từ ô gần nhất theo vị trí ước lượng, vì sai số giữa 2 mã nhỏ hơn nửa ô.
@@ -26,7 +26,7 @@ class QrFix:
 
 
 class QrReader:
-    def __init__(self, m, prefix="", size=128, code=0.10, contrast=60):
+    def __init__(self, m, prefix="", size=128, code=0.08, contrast=60):
         self.cam = m.camera(prefix + "qr_cam").id
         self.size, self.code, self.contrast = size, code, contrast
         h = m.cam_pos[self.cam][2]                     # camera cao hơn sàn (gốc thân robot nằm trên mặt sàn)

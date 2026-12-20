@@ -4,6 +4,7 @@
 
 grid:
   cell: 0.8            # cạnh một ô lưới; robot ~0.5 m nằm gọn trong ô
+  qr: 0.08             # cạnh mã QR ở tâm mỗi ô robot đi (80 mm)
   border: 1            # viền xám quanh sàn (ô)
 
 floor:                 # sàn thép nâng, robot chạy trên mặt sàn

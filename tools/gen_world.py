@@ -237,7 +237,7 @@ def build_xml(cfg, lay):
                 x, y = G.xy(i, j)
                 out.append(box(f"tile_{i}_{j}", (x, y, z + 0.0005), (c / 2 - 0.015, c / 2 - 0.015, 0.0005),
                                tile_mat[grid[j][i]], visual=True))
-                out.append(box(f"qr_{i}_{j}", (x, y, z + 0.0015), (0.05, 0.05, 0.0005), "m_qr", visual=True))
+                out.append(box(f"qr_{i}_{j}", (x, y, z + 0.0015), (cfg["grid"]["qr"] / 2, cfg["grid"]["qr"] / 2, 0.0005), "m_qr", visual=True))
 
     # Ô sạc: dock kiểu TurtleBot ở cạnh ngoài ô, quay mặt vào lối giữa. Thân dock thấp có va chạm,
     # mặt trước có cửa sổ hồng ngoại để robot dò hướng, 2 tiếp điểm lò xo sát sàn, đèn báo trên nóc.

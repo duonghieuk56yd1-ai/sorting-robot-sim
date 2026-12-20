@@ -16,8 +16,11 @@
       <geom name="chassis_l" type="box" pos="0 0.1425 0.085" size="0.065 0.0775 0.05" rgba="0.17 0.17 0.19 1" mass="1.314"/>
       <geom name="chassis_r" type="box" pos="0 -0.1425 0.085" size="0.065 0.0775 0.05" rgba="0.17 0.17 0.19 1" mass="1.314"/>
       <geom class="visual" type="box" pos="0 0 0.214" size="0.23 0.2 0.004" rgba="0.24 0.24 0.27 1"/>
-      <geom class="visual" type="box" pos="0.258 0 0.085" size="0.012 0.21 0.035" rgba="0.62 0.07 0.09 1"/>
-      <geom class="visual" type="box" pos="-0.258 0 0.085" size="0.012 0.21 0.035" rgba="0.62 0.07 0.09 1"/>
+      <!-- cản va trước / sau: có va chạm (khối lượng tính trong thân); vùng site bao quanh = công tắc hành trình -->
+      <geom name="bumper_f" type="box" pos="0.258 0 0.085" size="0.012 0.21 0.035" rgba="0.62 0.07 0.09 1" density="0"/>
+      <geom name="bumper_b" type="box" pos="-0.258 0 0.085" size="0.012 0.21 0.035" rgba="0.62 0.07 0.09 1" density="0"/>
+      <site name="bumper_f" type="box" pos="0.262 0 0.085" size="0.012 0.212 0.037" rgba="1 0 0 0.15"/>
+      <site name="bumper_b" type="box" pos="-0.262 0 0.085" size="0.012 0.212 0.037" rgba="1 0 0 0.15"/>
       <geom class="visual" type="box" pos="0 0.222 0.18" size="0.19 0.003 0.008" rgba="0.2 0.9 0.4 1"/>
       <geom class="visual" type="box" pos="0 -0.222 0.18" size="0.19 0.003 0.008" rgba="0.2 0.9 0.4 1"/>
       <!-- bi đỡ: cầu không ma sát (condim 1, priority để bỏ qua ma sát sàn) -->
@@ -84,28 +87,28 @@
         <site name="parcel_b" pos="-0.13 0.479 0.0525" zaxis="0 -1 0" size="0.006"/>
       </body>
       <!-- xi lanh khí nén: thân quay quanh chốt đáy, cần trượt ra; đầu cần nối khay (equality connect) -->
-      <body name="cyl_barrel" pos="0.12 -0.04 0.05" euler="9.972 0 0">
+      <body name="cyl_barrel" pos="0.12 -0.04 0.06" euler="10.42 0 0">
         <joint name="cyl_base" type="hinge" axis="1 0 0" range="-60 60"/>
-        <geom class="visual" type="cylinder" fromto="0 0 0 0 0 0.201" size="0.0185" rgba="0.70 0.72 0.75 1" mass="0.5" density="1000"/>
-        <geom class="visual" type="cylinder" fromto="0 0 0.181 0 0 0.201" size="0.0205" rgba="0.62 0.07 0.09 1"/>
+        <geom class="visual" type="cylinder" fromto="0 0 0 0 0 0.1911" size="0.0185" rgba="0.70 0.72 0.75 1" mass="0.5" density="1000"/>
+        <geom class="visual" type="cylinder" fromto="0 0 0.1711 0 0 0.1911" size="0.0205" rgba="0.62 0.07 0.09 1"/>
         <geom class="visual" type="box" size="0.02 0.03 0.015" rgba="0.62 0.64 0.67 1"/>
         <!-- 2 công tắc từ (reed) trên thân xi lanh: piston ở đầu rút / đầu đẩy -->
         <geom class="visual" type="box" pos="0 0.0215 0.03" size="0.004 0.003 0.01" rgba="0.12 0.45 0.85 1"/>
-        <geom class="visual" type="box" pos="0 0.0215 0.166" size="0.004 0.003 0.01" rgba="0.12 0.45 0.85 1"/>
-        <body name="cyl_rod" pos="0 0 0.1032">
-          <joint name="cyl" type="slide" axis="0 0 1" range="0 0.1127" armature="0.05" damping="400"/>
-          <geom class="visual" type="cylinder" fromto="0 0 0 0 0 0.1277" size="0.006" rgba="0.88 0.89 0.9 1" mass="0.15" density="1000"/>
-          <site name="rod_tip" pos="0 0 0.1277" size="0.008"/>
+        <geom class="visual" type="box" pos="0 0.0215 0.1561" size="0.004 0.003 0.01" rgba="0.12 0.45 0.85 1"/>
+        <body name="cyl_rod" pos="0 0 0.09326">
+          <joint name="cyl" type="slide" axis="0 0 1" range="0 0.1129" armature="0.05" damping="400"/>
+          <geom class="visual" type="cylinder" fromto="0 0 0 0 0 0.1279" size="0.006" rgba="0.88 0.89 0.9 1" mass="0.15" density="1000"/>
+          <site name="rod_tip" pos="0 0 0.1279" size="0.008"/>
         </body>
       </body>
     </body>
   </worldbody>
   <equality>
-    <connect name="cyl_to_tray" body1="cyl_rod" body2="tray" anchor="0 0 0.1277"/>
+    <connect name="cyl_to_tray" body1="cyl_rod" body2="tray" anchor="0 0 0.1279"/>
   </equality>
   <actuator>
-    <velocity name="wheel_l" joint="wheel_l" kv="10" ctrlrange="-25.0 25.0" forcerange="-20.0 20.0"/>
-    <velocity name="wheel_r" joint="wheel_r" kv="10" ctrlrange="-25.0 25.0" forcerange="-20.0 20.0"/>
+    <velocity name="wheel_l" joint="wheel_l" kv="10" ctrlrange="-25.0 25.0" forcerange="-3.0 3.0"/>
+    <velocity name="wheel_r" joint="wheel_r" kv="10" ctrlrange="-25.0 25.0" forcerange="-3.0 3.0"/>
     <!-- xi lanh khí nén tác động đơn: ctrl = áp cấp vào (Pa), 0 = xả khí; lực = diện tích piston x áp -->
     <cylinder name="cyl" joint="cyl" area="0.00049087" timeconst="0.08" ctrlrange="0 600000"/>
   </actuator>
@@ -124,5 +127,9 @@
     <rangefinder name="cliff_br" site="cliff_br"/>
     <rangefinder name="parcel_f" site="parcel_f"/>
     <rangefinder name="parcel_b" site="parcel_b"/>
+    <touch name="bumper_f" site="bumper_f"/>
+    <touch name="bumper_b" site="bumper_b"/>
+    <!-- cảm biến áp: lực xi lanh / diện tích piston -->
+    <actuatorfrc name="cyl_force" actuator="cyl"/>
   </sensor>
 </mujoco>

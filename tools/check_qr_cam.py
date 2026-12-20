@@ -17,9 +17,10 @@ sys.path.insert(0, str(ROOT))
 from sim.qr import QrReader, pose_from_fix  # noqa: E402
 
 CELL = 0.8
+QR = 0.08                                              # cạnh mã QR, như config/warehouse.yaml grid.qr
 # (lệch x, lệch y, hướng độ): tâm ô, lệch vài cm, quay lệch; 2 vị trí cuối mã ra ngoài khung (phải báo không thấy)
-POSES = [(0, 0, 0), (0.02, -0.015, 0), (-0.025, 0.02, 90), (0.015, 0.01, 183), (0, 0.02, -90),
-         (-0.01, -0.01, -30), (-0.02, -0.02, -30), (0.06, 0, 0)]
+POSES = [(0, 0, 0), (0.03, -0.02, 0), (-0.035, 0.03, 90), (0.02, 0.015, 183), (0, 0.035, -90),
+         (-0.015, 0.01, 45), (-0.03, -0.03, -30), (0.07, 0, 0)]
 
 
 def build():
@@ -40,7 +41,7 @@ def build():
             spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[x, y, 0.0005],
                                     size=[CELL / 2 - 0.015, CELL / 2 - 0.015, 0.0005], material="m_lane",
                                     contype=0, conaffinity=0)
-            spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[x, y, 0.0015], size=[0.05, 0.05, 0.0005],
+            spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[x, y, 0.0015], size=[QR / 2, QR / 2, 0.0005],
                                     material="m_qr", contype=0, conaffinity=0)
     robot = mujoco.MjSpec.from_file(str(ROOT / "models/robot/robot.xml"))
     spec.attach(robot, prefix="R01/", frame=spec.worldbody.add_frame())
