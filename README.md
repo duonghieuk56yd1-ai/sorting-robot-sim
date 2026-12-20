@@ -46,6 +46,7 @@ python3 tools/test_agv.py --view    # 1 AGV chạy xuống làn, lật khay đ�
 ```
 
 Muốn tự vẽ lại robot từng bước (để hiểu từng chi tiết): [`docs/huong_dan_ve_robot/HUONG_DAN.md`](docs/huong_dan_ve_robot/HUONG_DAN.md).
+Vẽ robot trong FreeCAD rồi đưa vào MuJoCo: [`docs/huong_dan_freecad/HUONG_DAN.md`](docs/huong_dan_freecad/HUONG_DAN.md).
 
 ## Xem trên RViz (ROS 2 Humble)
 

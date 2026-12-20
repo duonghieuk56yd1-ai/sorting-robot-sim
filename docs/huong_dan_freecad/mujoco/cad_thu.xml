@@ -1,0 +1,52 @@
+<!-- Robot hình FreeCAD: thử trên sàn lưới 0.8 m có mã QR 80 mm ở tâm mỗi ô, chở 1 kiện 5 kg.
+     Mở: python -m mujoco.viewer --mjcf=cad_thu.xml
+     Chạy kịch bản: python ../../huong_dan_ve_robot/thu_robot.py --scene cad_thu.xml -->
+<mujoco model="cad_thu">
+  <include file="agv_cad.xml"/>
+  <option timestep="0.004" integrator="implicitfast"/>
+  <visual>
+    <headlight ambient="0.28 0.28 0.28" diffuse="0.32 0.32 0.32" specular="0.05 0.05 0.05"/>
+    <global azimuth="135" elevation="-25"/>
+  </visual>
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.95 0.95 0.96" rgb2="0.78 0.79 0.82" width="256" height="256"/>
+    <material name="grid" rgba="0.62 0.58 0.58 1"/>
+    <material name="lane" rgba="0.93 0.66 0.65 1"/>
+    <material name="qr" rgba="0.12 0.12 0.13 1"/>
+    <material name="carton" rgba="0.72 0.53 0.33 1"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 6" dir="0 0 -1" directional="true" diffuse="0.6 0.6 0.6" castshadow="false"/>
+    <geom name="floor" type="plane" size="4 4 0.1" material="grid"/>
+    <!-- ô lát 0.77 m + mã QR 80 mm, giống tools/gen_world.py -->
+    <geom type="box" pos="-0.8 -0.8 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.8 -0.8 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.8 0 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.8 0 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.8 0.8 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.8 0.8 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0 -0.8 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0 -0.8 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0 0 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0 0 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0 0.8 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0 0.8 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.8 -0.8 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.8 -0.8 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.8 0 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.8 0 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.8 0.8 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.8 0.8 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.6 -0.8 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.6 -0.8 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.6 0 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.6 0 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.6 0.8 0.0005" size="0.385 0.385 0.0005" material="lane" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.6 0.8 0.0015" size="0.04 0.04 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <!-- kiện 0.30 x 0.20 x 0.15 m, 5 kg, đặt giữa khay (mặt khay cao 0.3075 m) -->
+    <body name="parcel" pos="0 0 0.384">
+      <freejoint/>
+      <geom type="box" size="0.15 0.10 0.075" mass="5" friction="0.5 0.005 0.0001" material="carton"/>
+    </body>
+  </worldbody>
+</mujoco>

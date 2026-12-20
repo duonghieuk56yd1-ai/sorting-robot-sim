@@ -1,0 +1,169 @@
+<!-- Robot dùng hình vẽ từ FreeCAD (mesh STL) để hiển thị; va chạm, khối lượng, khớp, cảm biến giữ nguyên như
+     docs/huong_dan_ve_robot/agv_tu_ve.xml. Các khối va chạm nằm ở group 3 (ẩn): bật Group enable -> Geom 3 để so. -->
+<mujoco model="agv_cad">
+  <compiler angle="degree" meshdir="stl"/>
+  <default>
+    <default class="visual">
+      <!-- chi tiết chỉ để nhìn: không va chạm, không khối lượng -->
+      <geom contype="0" conaffinity="0" group="1" density="0"/>
+    </default>
+    <default class="an">
+      <!-- khối va chạm đơn giản: vẫn va chạm, vẫn có khối lượng, chỉ ẩn khỏi màn hình (group 3) -->
+      <geom group="3"/>
+    </default>
+  </default>
+  <asset>
+    <!-- STL từ FreeCAD vẽ bằng mm -> scale 0.001 đổi ra m -->
+    <mesh name="than"         file="than.stl"         scale="0.001 0.001 0.001"/>
+    <mesh name="can_va"       file="can_va.stl"       scale="0.001 0.001 0.001"/>
+    <mesh name="banh"         file="banh.stl"         scale="0.001 0.001 0.001"/>
+    <mesh name="khay"         file="khay.stl"         scale="0.001 0.001 0.001"/>
+    <mesh name="go_khay"      file="go_khay.stl"      scale="0.001 0.001 0.001"/>
+    <mesh name="truc_ban_le"  file="truc_ban_le.stl"  scale="0.001 0.001 0.001"/>
+    <mesh name="xi_lanh_than" file="xi_lanh_than.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="xi_lanh_can"  file="xi_lanh_can.stl"  scale="0.001 0.001 0.001"/>
+  </asset>
+  <worldbody>
+    <body name="agv" pos="0 0 0">
+      <freejoint name="root"/>
+      <!-- ===== BƯỚC 2: thân có hốc camera 130 x 130 mm ở tâm =====
+           phần trên đặc: z 0.135 -> 0.21 | 4 khối quanh hốc: z 0.035 -> 0.135. Tổng 24 kg, chia theo thể tích -->
+      <geom name="chassis"   class="an" type="box" pos="0 0 0.1725"       size="0.25 0.22 0.0375"     rgba="0.17 0.17 0.19 1" mass="10.76"/>
+      <geom name="chassis_f" class="an" type="box" pos="0.1575 0 0.085"   size="0.0925 0.22 0.05"     rgba="0.17 0.17 0.19 1" mass="5.307"/>
+      <geom name="chassis_b" class="an" type="box" pos="-0.1575 0 0.085"  size="0.0925 0.22 0.05"     rgba="0.17 0.17 0.19 1" mass="5.307"/>
+      <geom name="chassis_l" class="an" type="box" pos="0 0.1425 0.085"   size="0.065 0.0775 0.05"    rgba="0.17 0.17 0.19 1" mass="1.314"/>
+      <geom name="chassis_r" class="an" type="box" pos="0 -0.1425 0.085"  size="0.065 0.0775 0.05"    rgba="0.17 0.17 0.19 1" mass="1.314"/>
+      <!-- HÌNH TỪ FREECAD: thân (có hốc camera, bo góc) + 2 cản va. Mesh vẽ trong hệ trục robot nên pos = 0 -->
+      <geom class="visual" type="mesh" mesh="than"   rgba="0.17 0.17 0.19 1"/>
+      <geom class="visual" type="mesh" mesh="can_va" rgba="0.62 0.07 0.09 1"/>
+      <!-- nắp thân (chỉ để nhìn) -->
+      <geom class="visual" type="box" pos="0 0 0.214" size="0.23 0.2 0.004" rgba="0.24 0.24 0.27 1"/>
+
+      <!-- ===== BƯỚC 6: cản va (có va chạm), tiếp điểm sạc, dải đèn, dừng khẩn, bình khí, máy nén, công tắc khay ===== -->
+      <geom name="bumper_f" class="an" type="box" pos="0.258 0 0.085"  size="0.012 0.21 0.035" rgba="0.62 0.07 0.09 1" density="0"/>
+      <geom name="bumper_b" class="an" type="box" pos="-0.258 0 0.085" size="0.012 0.21 0.035" rgba="0.62 0.07 0.09 1" density="0"/>
+      <geom class="visual" type="box" pos="0.266 0.08 0.042"  size="0.004 0.02 0.006" rgba="0.80 0.50 0.20 1"/>
+      <geom class="visual" type="box" pos="0.266 -0.08 0.042" size="0.004 0.02 0.006" rgba="0.80 0.50 0.20 1"/>
+      <geom class="visual" type="box" pos="0 0.222 0.18"  size="0.19 0.003 0.008" rgba="0.2 0.9 0.4 1"/>
+      <geom class="visual" type="box" pos="0 -0.222 0.18" size="0.19 0.003 0.008" rgba="0.2 0.9 0.4 1"/>
+      <geom class="visual" type="cylinder" fromto="-0.25 -0.14 0.165 -0.26 -0.14 0.165" size="0.022" rgba="0.95 0.78 0.1 1"/>
+      <geom class="visual" type="cylinder" fromto="-0.26 -0.14 0.165 -0.28 -0.14 0.165" size="0.016" rgba="0.85 0.08 0.08 1"/>
+      <geom class="visual" type="cylinder" fromto="-0.21 0.12 0.1 -0.05 0.12 0.1" size="0.032" rgba="0.55 0.57 0.6 1"/>
+      <geom class="visual" type="box" pos="-0.15 -0.13 0.09" size="0.05 0.04 0.04" rgba="0.35 0.36 0.4 1"/>
+
+      <!-- ===== BƯỚC 7: cảm biến (màu xanh dương) ===== -->
+      <!-- camera QR trong hốc, cao 115 mm, nhìn thẳng xuống (camera MuJoCo nhìn theo -z của nó) + đèn LED vòng -->
+      <camera name="qr_cam" pos="0 0 0.115" xyaxes="1 0 0 0 1 0" fovy="70"/>
+      <geom class="visual" type="cylinder" pos="0 0 0.118" size="0.014 0.003" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" type="cylinder" pos="0 0 0.121" size="0.053 0.002" rgba="0.95 0.93 0.75 1"/>
+      <geom class="visual" type="box" pos="0 0 0.127" size="0.02 0.02 0.004" rgba="0.12 0.45 0.85 1"/>
+      <!-- IMU trên trục quay, ngay trên hốc -->
+      <geom class="visual" type="box" pos="0 0 0.147" size="0.02 0.015 0.006" rgba="0.12 0.45 0.85 1"/>
+      <site name="imu" pos="0 0 0.147" size="0.01"/>
+      <!-- ToF trước / sau: cao 140 mm, chúc xuống 5 độ (cos5 = 0.99619, sin5 = 0.087156) -->
+      <geom class="visual" type="box" pos="0.258 0 0.14"  size="0.008 0.03 0.012" rgba="0.12 0.45 0.85 1"/>
+      <site name="tof_f" pos="0.267 0 0.14"  zaxis="0.99619 0 -0.087156"  size="0.008"/>
+      <geom class="visual" type="box" pos="-0.258 0 0.14" size="0.008 0.03 0.012" rgba="0.12 0.45 0.85 1"/>
+      <site name="tof_b" pos="-0.267 0 0.14" zaxis="-0.99619 0 -0.087156" size="0.008"/>
+      <!-- 4 cảm biến hụt sàn ở 4 góc gầm, nhìn thẳng xuống -->
+      <geom class="visual" type="box" pos="0.215 0.19 0.031"   size="0.012 0.01 0.004" rgba="0.12 0.45 0.85 1"/>
+      <site name="cliff_fl" pos="0.215 0.19 0.026"   zaxis="0 0 -1" size="0.006"/>
+      <geom class="visual" type="box" pos="0.215 -0.19 0.031"  size="0.012 0.01 0.004" rgba="0.12 0.45 0.85 1"/>
+      <site name="cliff_fr" pos="0.215 -0.19 0.026"  zaxis="0 0 -1" size="0.006"/>
+      <geom class="visual" type="box" pos="-0.215 0.19 0.031"  size="0.012 0.01 0.004" rgba="0.12 0.45 0.85 1"/>
+      <site name="cliff_bl" pos="-0.215 0.19 0.026"  zaxis="0 0 -1" size="0.006"/>
+      <geom class="visual" type="box" pos="-0.215 -0.19 0.031" size="0.012 0.01 0.004" rgba="0.12 0.45 0.85 1"/>
+      <site name="cliff_br" pos="-0.215 -0.19 0.026" zaxis="0 0 -1" size="0.006"/>
+      <!-- công tắc hành trình cản va: vùng site ôm lấy cản va -->
+      <site name="bumper_f" type="box" pos="0.262 0 0.085"  size="0.012 0.212 0.037" rgba="1 0 0 0.15"/>
+      <site name="bumper_b" type="box" pos="-0.262 0 0.085" size="0.012 0.212 0.037" rgba="1 0 0 0.15"/>
+      <!-- công tắc khay hạ hết: cột trên nắp, dưới mép trái khay; cảm biến áp trên bình khí -->
+      <geom class="visual" type="box" pos="0 0.18 0.25" size="0.01 0.008 0.04" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" type="box" pos="-0.04 0.12 0.10" size="0.008 0.012 0.012" rgba="0.12 0.45 0.85 1"/>
+
+      <!-- ===== BƯỚC 3: 2 bánh chủ động Ø150 (r = 0.075), cách nhau 0.36 m; 2 bi đỡ Ø40 không ma sát ===== -->
+      <geom name="caster_f" type="sphere" pos="0.19 0 0.02"  size="0.02" condim="1" priority="1" rgba="0.62 0.64 0.67 1" mass="0.1"/>
+      <geom name="caster_b" type="sphere" pos="-0.19 0 0.02" size="0.02" condim="1" priority="1" rgba="0.62 0.64 0.67 1" mass="0.1"/>
+      <body name="wheel_l" pos="0 0.18 0.075">
+        <joint name="wheel_l" type="hinge" axis="0 1 0" damping="0.05"/>
+        <geom class="an" type="cylinder" size="0.075 0.0175" zaxis="0 1 0" rgba="0.08 0.08 0.09 1" mass="1.2" friction="1.2 0.01 0.001"/>
+        <geom class="visual" type="mesh" mesh="banh" rgba="0.08 0.08 0.09 1"/>
+        <geom class="visual" type="cylinder" size="0.04125 0.0195" zaxis="0 1 0" rgba="0.62 0.07 0.09 1"/>
+      </body>
+      <body name="wheel_r" pos="0 -0.18 0.075">
+        <joint name="wheel_r" type="hinge" axis="0 1 0" damping="0.05"/>
+        <geom class="an" type="cylinder" size="0.075 0.0175" zaxis="0 1 0" rgba="0.08 0.08 0.09 1" mass="1.2" friction="1.2 0.01 0.001"/>
+        <geom class="visual" type="mesh" mesh="banh" rgba="0.08 0.08 0.09 1"/>
+        <geom class="visual" type="cylinder" size="0.04125 0.0195" zaxis="0 1 0" rgba="0.62 0.07 0.09 1"/>
+      </body>
+
+      <!-- ===== BƯỚC 4: khay 0.52 x 0.52, bản lề dọc thân ở mép phải (y = -0.24), cao 0.27 m, lật 0..40 độ ===== -->
+      <geom class="visual" type="box" pos="0.21 -0.24 0.24"  size="0.015 0.025 0.04" rgba="0.62 0.64 0.67 1"/>
+      <geom class="visual" type="box" pos="-0.21 -0.24 0.24" size="0.015 0.025 0.04" rgba="0.62 0.64 0.67 1"/>
+      <body name="tray" pos="0 -0.24 0.27">
+        <joint name="tilt" type="hinge" axis="1 0 0" range="0 40" damping="2"/>
+        <!-- HÌNH TỪ FREECAD: khay + tai nối, gờ, trục bản lề. Mesh vẽ với gốc ở trục bản lề nên pos = 0 -->
+        <geom class="visual" type="mesh" mesh="khay"        rgba="0.93 0.93 0.94 1"/>
+        <geom class="visual" type="mesh" mesh="go_khay"     rgba="0.62 0.07 0.09 1"/>
+        <geom class="visual" type="mesh" mesh="truc_ban_le" rgba="0.62 0.64 0.67 1"/>
+        <geom name="tray"  type="box" class="an" pos="0 0.24 0.03"       size="0.26 0.26 0.0075" rgba="0.93 0.93 0.94 1" mass="2.5" friction="0.5 0.005 0.0001"/>
+        <geom name="lip_f" type="box" class="an" pos="0.252 0.24 0.0525"  size="0.008 0.26 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <geom name="lip_b" type="box" class="an" pos="-0.252 0.24 0.0525" size="0.008 0.26 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <geom name="lip_l" type="box" class="an" pos="0 0.492 0.0525"     size="0.26 0.008 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <!-- BƯỚC 7: 2 ToF "có kiện" ở mặt trong gờ trái, chiếu ngang khay sang mép phải -->
+        <geom class="visual" type="box" pos="0.13 0.484 0.0525"  size="0.012 0.004 0.008" rgba="0.12 0.45 0.85 1"/>
+        <site name="parcel_f" pos="0.13 0.479 0.0525"  zaxis="0 -1 0" size="0.006"/>
+        <geom class="visual" type="box" pos="-0.13 0.484 0.0525" size="0.012 0.004 0.008" rgba="0.12 0.45 0.85 1"/>
+        <site name="parcel_b" pos="-0.13 0.479 0.0525" zaxis="0 -1 0" size="0.006"/>
+      </body>
+
+      <!-- ===== BƯỚC 5: xi lanh khí nén Ø25. Chốt đáy P = (0.12, -0.04, 0.06), nghiêng 10.42 độ về phía đầu cần.
+           Dài 0.221 m khi rút, hành trình 108 mm (cách tính: tinh_xi_lanh.py) ===== -->
+      <body name="cyl_barrel" pos="0.12 -0.04 0.06" euler="10.42 0 0">
+        <joint name="cyl_base" type="hinge" axis="1 0 0" range="-60 60"/>
+        <!-- khối giữ khối lượng 0.5 kg (ẩn) + HÌNH TỪ FREECAD: thân xi lanh, gốc ở chốt đáy -->
+        <geom class="visual" type="cylinder" fromto="0 0 0 0 0 0.1911" size="0.0185" mass="0.5" density="1000" group="3"/>
+        <geom class="visual" type="mesh" mesh="xi_lanh_than" rgba="0.70 0.72 0.75 1"/>
+        <!-- BƯỚC 7: 2 công tắc từ trên thân xi lanh (piston rút hết / đẩy hết) -->
+        <geom class="visual" type="box" pos="0 0.0215 0.03"   size="0.004 0.003 0.01" rgba="0.12 0.45 0.85 1"/>
+        <geom class="visual" type="box" pos="0 0.0215 0.1561" size="0.004 0.003 0.01" rgba="0.12 0.45 0.85 1"/>
+        <body name="cyl_rod" pos="0 0 0.09326">
+          <joint name="cyl" type="slide" axis="0 0 1" range="0 0.1129" armature="0.05" damping="400"/>
+          <geom class="visual" type="cylinder" fromto="0 0 0 0 0 0.1279" size="0.006" mass="0.15" density="1000" group="3"/>
+          <geom class="visual" type="mesh" mesh="xi_lanh_can" rgba="0.88 0.89 0.9 1"/>
+          <site name="rod_tip" pos="0 0 0.1279" size="0.008"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <!-- đầu cần (body cyl_rod, điểm z = 0.1279) dính vào khay: vòng kín khung - xi lanh - cần - khay -->
+    <connect name="cyl_to_tray" body1="cyl_rod" body2="tray" anchor="0 0 0.1279"/>
+  </equality>
+  <actuator>
+    <!-- động cơ BLDC liền bánh: lệnh = vận tốc góc (rad/s); 25 rad/s = 1.9 m/s; mô-men 3 N.m -->
+    <velocity name="wheel_l" joint="wheel_l" kv="10" ctrlrange="-25 25" forcerange="-3 3"/>
+    <velocity name="wheel_r" joint="wheel_r" kv="10" ctrlrange="-25 25" forcerange="-3 3"/>
+    <!-- xi lanh tác động đơn: lệnh = áp suất (Pa). 0 = xả khí (khay tự hạ), 600000 = 6 bar. area = pi * 0.025^2 / 4 -->
+    <cylinder name="cyl" joint="cyl" area="0.00049087" timeconst="0.08" ctrlrange="0 600000"/>
+  </actuator>
+  <sensor>
+    <jointpos name="enc_l" joint="wheel_l"/>                <!-- encoder bánh -->
+    <jointpos name="enc_r" joint="wheel_r"/>
+    <jointpos name="tilt" joint="tilt"/>                     <!-- góc khay: < 1 độ = công tắc khay hạ hết đóng -->
+    <jointpos name="cyl_pos" joint="cyl"/>                   <!-- hành trình cần: 2 công tắc từ -->
+    <gyro name="gyro" site="imu"/>                           <!-- IMU -->
+    <accelerometer name="accel" site="imu"/>
+    <rangefinder name="tof_f" site="tof_f"/>                 <!-- ToF trước / sau -->
+    <rangefinder name="tof_b" site="tof_b"/>
+    <rangefinder name="cliff_fl" site="cliff_fl"/>           <!-- hụt sàn -->
+    <rangefinder name="cliff_fr" site="cliff_fr"/>
+    <rangefinder name="cliff_bl" site="cliff_bl"/>
+    <rangefinder name="cliff_br" site="cliff_br"/>
+    <rangefinder name="parcel_f" site="parcel_f"/>           <!-- có kiện -->
+    <rangefinder name="parcel_b" site="parcel_b"/>
+    <touch name="bumper_f" site="bumper_f"/>                 <!-- công tắc cản va -->
+    <touch name="bumper_b" site="bumper_b"/>
+    <actuatorfrc name="cyl_force" actuator="cyl"/>           <!-- áp = lực / diện tích piston -->
+  </sensor>
+</mujoco>

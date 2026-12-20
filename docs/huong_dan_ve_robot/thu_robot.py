@@ -2,6 +2,7 @@
 
   python thu_robot.py              # mở cửa sổ xem
   python thu_robot.py --headless   # chỉ in số đo (máy không màn hình: thêm MUJOCO_GL=egl phía trước)
+  python thu_robot.py --scene ../huong_dan_freecad/mujoco/cad_thu.xml   # robot dùng hình vẽ từ FreeCAD
 
 Kịch bản: đọc mã QR ở ô (0, 0) -> chạy tới ô (0.8, 0) -> đọc mã -> lật khay đổ kiện sang phải -> hạ khay.
 """
@@ -43,8 +44,9 @@ def read_qr(reader, ctl, cell):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--headless", action="store_true")
+    ap.add_argument("--scene", default=str(HERE / "buoc_8_thu.xml"), help="file cảnh MJCF có robot + sàn QR + kiện")
     args = ap.parse_args()
-    m = mujoco.MjModel.from_xml_path(str(HERE / "buoc_8_thu.xml"))
+    m = mujoco.MjModel.from_xml_path(args.scene)
     d = mujoco.MjData(m)
     ctl = AgvController(m, d, "", str(ROOT / "config/robot.yaml"))
     reader = QrReader(m)
