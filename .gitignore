@@ -5,3 +5,5 @@ ros2_ws/install/
 ros2_ws/log/
 media/videos/*.mp4
 MUJOCO_LOG.TXT
+docs/bao_cao.docx
+docs/bao_cao_overleaf.zip

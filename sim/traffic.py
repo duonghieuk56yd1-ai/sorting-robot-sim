@@ -34,7 +34,7 @@ def heading_of(yaw):
 class Rules:
     """Luật một chiều. Ô nhận hàng (I) chỉ được vào nếu là đích và chỉ ra bằng cách lùi về hàng ngay dưới."""
 
-    def __init__(self, gm, grid):
+    def __init__(self, gm, grid, pick_layout="alternate"):
         self.G = grid
         t0, t1 = gm["trunk_rows"][0], gm["trunk_rows"][1] + 1
         self.t0, self.t1 = t0, t1
@@ -49,7 +49,10 @@ class Rules:
                     self.role[(i, j)] = ("col", r, away)
         xs = sorted(p["cell"][0] for p in gm["pickups"])
         self.jI = gm["pickups"][0]["cell"][1]
-        self.exit_cols = (xs[0], xs[-1])
+        # khu nhận hàng: dãy "queue" chỉ đi lên, dãy "exit" chỉ đi xuống trục chính.
+        #   alternate: lên / xuống xen kẽ (8 lên, 7 xuống) -> robot có kiện lùi ra rồi chỉ đi ngang 1 ô là có lối xuống
+        #   edges:     cách cũ, chỉ 2 dãy ngoài cùng là lối xuống -> mọi robot có kiện dồn về 2 mép
+        self.exit_cols = set(xs[1::2]) if pick_layout == "alternate" else {xs[0], xs[-1]}
         for i in xs:
             for j in range(t1, self.jI):
                 self.role[(i, j)] = ("pick", "exit" if i in self.exit_cols else "queue", 1)
@@ -89,11 +92,11 @@ class Rules:
 
 
 class Traffic:
-    def __init__(self, gm, grid):
+    def __init__(self, gm, grid, pick_layout="alternate"):
         self.G = grid
-        self.rules = Rules(gm, grid)
+        self.rules = Rules(gm, grid, pick_layout)
         self.res = {}                                   # (i, j, t) -> robot
-        self.park = {}                                  # ô -> (robot, t_bắt_đầu): giữ tới khi có kế hoạch mới
+        self.park = {}                                  # ô -> (robot, t_bắt_đầu, t_kết_thúc hoặc None = tới khi có kế hoạch mới)
         self.maxt = defaultdict(dict)                   # ô -> {robot: t lớn nhất đã giữ}
         self.keys = defaultdict(list)                   # robot -> các khoá (i, j, t) đã giữ
         self.queue = defaultdict(list)                  # ô -> [(t dự kiến, vid, robot)] chưa đi qua
@@ -129,17 +132,20 @@ class Traffic:
             if r is not None and r != me:
                 return True
         p = self.park.get(c)
-        return p is not None and p[0] != me and t >= p[1]
+        return p is not None and p[0] != me and t >= p[1] and (p[2] is None or t <= p[2])
 
     def goal_ok(self, c, t, me):
         p = self.park.get(c)
-        if p is not None and p[0] != me:
+        if p is not None and p[0] != me and (p[2] is None or t <= p[2]):
             return False
         return all(tt < t or tt > self.t_window for r, tt in self.maxt[c].items() if r != me)
 
     # ------------------------------------------------------------ tầng 2: A* không gian - thời gian
     def plan(self, me, start, heading, goal, t0, avoid=None, max_expand=None):
         """avoid: {ô: t_tới} coi như bị chặn tới thời điểm đó (dùng khi gỡ kẹt)."""
+        pk = self.park.get(goal)
+        if pk is not None and pk[0] != me and pk[2] is None:   # đích có robot khác đỗ không thời hạn: khỏi tìm vô ích
+            return None
         self.avoid = avoid or {}
         self.t_window = t0 + WINDOW
         hmap = self.h(goal)
@@ -227,8 +233,9 @@ class Traffic:
         for c in list(self.maxt):
             self.maxt[c].pop(me, None)
 
-    def commit(self, me, path, current_cell):
-        """Ghi kế hoạch vào bảng giữ chỗ và hàng đợi các ô. Bỏ các ô đã khoá trước nhưng chưa vào."""
+    def commit(self, me, path, current_cell, stay=None):
+        """Ghi kế hoạch vào bảng giữ chỗ và hàng đợi các ô. Bỏ các ô đã khoá trước nhưng chưa vào.
+        stay: số bước robot đứng ở đích rồi đi (vd. đổ hàng); None = đỗ tới khi có kế hoạch mới."""
         self.release_plan(me)
         for c, t in path["occ"]:
             k = (c[0], c[1], t)
@@ -236,7 +243,7 @@ class Traffic:
             self.keys[me].append(k)
             self.maxt[c][me] = max(self.maxt[c].get(me, -1), t)
         end_c, _, end_t = path["states"][-1]
-        self.park[end_c] = (me, end_t)
+        self.park[end_c] = (me, end_t, None if stay is None else end_t + stay)
         # hàng đợi ô: bỏ các lượt đi qua cũ chưa vào (giữ ô đang đứng)
         old = self.route.get(me)
         cells, vids = [], []
@@ -281,7 +288,7 @@ class Traffic:
         """Robot đứng yên ở ô khi bắt đầu: giữ ô đó."""
         self.route[me] = {"cells": [cell], "vids": [self._add_visit(cell, -1, me)], "entered": 0, "granted": 0}
         self.owner[cell] = me
-        self.park[cell] = (me, -1)
+        self.park[cell] = (me, -1, None)
 
     def advance(self, me, xy):
         """Cập nhật ô đã vào, nhả ô đã ra hẳn, khoá thêm ô phía trước nếu tới lượt. Trả về các ô đã khoá phía trước."""
@@ -305,9 +312,17 @@ class Traffic:
             c = cells[idx]
             if self.owner.get(c) not in (None, me):
                 break
+            # ô kế tiếp là ô cụt cuối đường (ô cạnh lỗ, ô nhận hàng, ô sạc) mà robot khác còn ở trong: không khoá ô lối
+            # vào, vì đó là đường ra duy nhất của robot kia -> 2 robot chờ nhau mãi
+            if idx + 1 == len(cells) - 1 and self.dead_end(cells[idx + 1]) and self.owner.get(cells[idx + 1]) not in (None, me):
+                break
             self.owner[c] = me
             r["granted"] = idx
         return cells[r["entered"]:r["granted"] + 1]
+
+    def dead_end(self, c):
+        r = self.rules.role.get(c)
+        return self.G.kind(*c) in "IC" or (r is not None and r[0] == "col" and r[1] == "drop")
 
     def waits_for(self, me):
         """Robot đang chờ ô do robot nào khoá (None nếu không chờ)."""

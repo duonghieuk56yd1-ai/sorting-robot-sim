@@ -1,0 +1,642 @@
+% Báo cáo đồ án môn Thiết kế robot: AGV phân loại bưu kiện
+% Biên dịch bằng XeLaTeX (cần cho tiếng Việt và phông TeX Gyre Termes):
+%   latexmk -xelatex main.tex        (hoặc: xelatex main.tex hai lần)
+% Trên Overleaf: Menu -> Compiler -> XeLaTeX.
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------- ngôn ngữ, phông
+\usepackage{fontspec}
+\usepackage[vietnamese]{babel}
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\usepackage{newunicodechar}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{≤}{\ensuremath{\le}}
+\newunicodechar{≥}{\ensuremath{\ge}}
+\newunicodechar{μ}{\ensuremath{\mu}}
+\newunicodechar{√}{\ensuremath{\surd}}
+
+% ---------------------------------------------------------------- trang, bảng, hình
+\usepackage[left=3cm,right=2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.25}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\graphicspath{{hinh/}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xltabular}
+\usepackage[table]{xcolor}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf,labelsep=endash]{caption}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,fit}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{dodam}{HTML}{9E1218}
+\definecolor{xanh}{HTML}{1F73D9}
+\definecolor{mucnhat}{HTML}{F3F4F6}
+
+% Tên gọi theo quy ước báo cáo tiếng Việt
+\addto\captionsvietnamese{%
+  \renewcommand{\figurename}{Hình}%
+  \renewcommand{\tablename}{Bảng}%
+  \renewcommand{\contentsname}{Mục lục}%
+  \renewcommand{\listfigurename}{Danh mục hình}%
+  \renewcommand{\listtablename}{Danh mục bảng}%
+  \renewcommand{\chaptername}{Chương}%
+}
+\renewcommand{\thefigure}{\thechapter.\arabic{figure}}
+\renewcommand{\thetable}{\thechapter.\arabic{table}}
+
+\titleformat{\chapter}[display]{\bfseries\Large\centering}{\MakeUppercase{\chaptername}~\thechapter}{6pt}{\LARGE\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\bfseries\large}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small AGV phân loại bưu kiện}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% Bảng: chữ nhỏ hơn thân bài, hàng tiêu đề tô nhạt, tự xuống dòng
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\hd}[1]{\textbf{#1}}
+\newenvironment{bang}[2]%
+  {\small\renewcommand{\arraystretch}{1.25}\xltabular{\textwidth}{#1}\caption{#2}\\\toprule}%
+  {\bottomrule\endxltabular}
+
+\newcommand{\hinh}[4][\textwidth]{% [rộng]{tệp}{chú thích}{nhãn}
+  \begin{figure}[H]\centering\includegraphics[width=#1]{#2}\caption{#3}\label{#4}\end{figure}}
+
+\begin{document}
+
+% ================================================================ TRANG BÌA
+\begin{titlepage}
+\begin{center}
+{\large\bfseries [TÊN TRƯỜNG]}\\[2pt]
+{\large\bfseries [TÊN KHOA]}\\[4pt]
+\rule{0.5\textwidth}{0.6pt}\\[3.2cm]
+{\Large\bfseries BÁO CÁO ĐỒ ÁN MÔN HỌC}\\[6pt]
+{\Large\bfseries THIẾT KẾ ROBOT}\\[1.6cm]
+{\LARGE\bfseries\color{dodam} THIẾT KẾ ROBOT AGV LẬT KHAY}\\[6pt]
+{\LARGE\bfseries\color{dodam} CHO TRUNG TÂM PHÂN LOẠI BƯU KIỆN}\\[3cm]
+\begin{tabular}{@{}ll@{}}
+Giảng viên hướng dẫn: & [Họ và tên]\\[4pt]
+Nhóm sinh viên thực hiện: & [Họ và tên – MSSV]\\
+ & [Họ và tên – MSSV]\\
+ & [Họ và tên – MSSV]\\[4pt]
+Lớp: & [Mã lớp]
+\end{tabular}
+\vfill
+{\large [Địa điểm], tháng 12 năm 2026}
+\end{center}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% ================================================================ 1
+\chapter{Bài toán nhóm đặt ra}\label{ch:bai-toan}
+
+Nhóm thiết kế một robot AGV cho trung tâm phân loại bưu kiện kiểu lưới ô. Mỗi robot nhận một kiện ở băng tải, tự chở tới đúng lỗ của địa chỉ đích, lật khay cho kiện rơi xuống bao dưới sàn rồi quay lại nhận kiện tiếp. 40 robot như vậy cùng làm việc thì chia được kiện vào 224 địa chỉ (xã, phường), mục tiêu khoảng 2\,000 kiện mỗi giờ, ngang các trung tâm phân loại dùng robot đang chạy ở Việt Nam (khoảng 2\,177 kiện/giờ).
+
+Trọng tâm của đề tài là thiết kế con robot: cơ cấu (khung, dẫn động, khay lật), bố trí cảm biến, mạch điện và chương trình điều khiển. Kho và bộ điều phối đội được dựng trong mô phỏng làm môi trường để kiểm chứng robot. Trước khi thiết kế, nhóm xác định robot phải chạy và xử lý công việc như thế nào; các lựa chọn cơ khí và cảm biến ở các chương sau đều rút ra từ đó.
+
+\section{Môi trường robot làm việc}
+
+\begin{bang}{@{}L{2.8cm} Y Y@{}}{Môi trường làm việc của robot}\label{tab:moi-truong}
+\hd{Hạng mục} & \hd{Yêu cầu} & \hd{Căn cứ}\\\midrule\endhead
+Năng suất & ≈ 2\,000 kiện/giờ & Theo hệ thống tham khảo\\
+Số địa chỉ & 224 lỗ thả & 14 cột × 16 lỗ\\
+Bưu kiện & ≤ 5 kg, tối đa 0.40 × 0.30 × 0.24 m & Kiện chuyển phát thường\\
+Mặt bằng & Sàn thép nâng 49.6 × 20.8 m, cao 1.5 m & Bao hứng treo dưới sàn\\
+Lưới định vị & Ô 0.8 m, mỗi ô 1 mã QR & Robot 0.5 m lọt trong ô, dư 15 cm mỗi bên\\
+Đội robot & 40 AGV, 40 dock sạc & Ước tính ở mục \ref{sec:so-robot}\\
+Định vị & Camera đọc QR dưới gầm, không dùng lidar & Khu kín, lưới cố định\\
+Đổ hàng & Khay lật 1 phía bằng xi lanh khí nén & Đơn giản, rẻ, nhanh\\
+An toàn & Không va chạm giữa các robot & Khoá ô + luật một chiều\\
+\end{bang}
+
+\section{Robot làm việc như thế nào}
+
+Một chu trình giao hàng gồm 7 bước (bảng \ref{tab:chu-trinh}). Cột cuối là thứ robot phải có để làm được bước đó; các chương \ref{ch:co-khi}, \ref{ch:cam-bien}, \ref{ch:dien-tu} thiết kế đúng những thứ này.
+
+\begin{bang}{@{}L{2.6cm} Y L{4.4cm}@{}}{Chu trình làm việc của một robot}\label{tab:chu-trinh}
+\hd{Bước} & \hd{Robot làm gì} & \hd{Robot cần có}\\\midrule\endhead
+1. Nhận việc & Đang ở dock hoặc vừa đổ xong, nhận lệnh từ máy chủ qua Wi-Fi: tới dãy nhận hàng nào & Wi-Fi, máy tính nhúng\\
+2. Tới ô nhận hàng & Chạy theo lưới, mỗi lần qua tâm ô đọc mã QR để biết mình ở đâu; chỉ vào ô máy chủ đã khoá cho mình & Bánh vi sai, camera QR dưới gầm, encoder, IMU\\
+3. Nhận kiện & Đứng yên dưới máng; cửa máng mở, kiện trượt xuống khay; robot xác nhận đã có kiện & Khay có gờ chắn 3 phía, cảm biến có kiện trên khay\\
+4. Rời máng & Lùi ra khỏi gầm máng (ô nhận hàng là ngõ cụt), nhận địa chỉ đích của kiện & Chạy lùi được, ToF phía sau\\
+5. Chở kiện tới lỗ & Chạy tới ô cạnh lỗ đích, tăng giảm tốc êm (≤ 0.8 m/s²) để kiện không trượt & Điều khiển gia tốc, ToF phía trước\\
+6. Đổ kiện & Quay tại chỗ cho lỗ nằm bên phải, cấp khí lật khay 40°, kiểm tra khay đã trống, xả khí cho khay hạ, xác nhận khay về ngang & Quay tại chỗ, xi lanh khí, công tắc từ, công tắc khay hạ hết, cảm biến có kiện, cảm biến hụt sàn\\
+7. Việc tiếp & Nhận kiện mới ngay; hết việc hoặc pin dưới 30\% thì về dock, chạy thẳng vào cho tiếp điểm sạc chạm dock & Tiếp điểm sạc phía trước, đo điện áp pin\\
+\end{bang}
+
+\section{Robot xử lý tình huống bất thường}
+
+\begin{bang}{@{}Y Y Y@{}}{Các tình huống bất thường và cách robot xử lý}\label{tab:bat-thuong}
+\hd{Tình huống} & \hd{Robot phát hiện bằng} & \hd{Cách xử lý}\\\midrule\endhead
+Vật lạ hoặc kiện rơi trên đường & ToF trước / sau thấy vật dưới 0.3 m & Phanh, báo máy chủ; máy chủ khoá ô đó, các robot khác đi vòng\\
+Robot lệch đường, sắp tới mép lỗ hoặc mép sàn & Cảm biến hụt sàn đo xa hơn 6 cm & STM32 phanh ngay, không chờ máy tính nhúng\\
+Va chạm & Công tắc cản va & Dừng khẩn, chờ người kiểm tra\\
+Cửa máng đã mở nhưng kiện không rơi vào khay & Cảm biến có kiện không báo sau 3 s & Báo trạm, rời đi cho robot sau vào\\
+Lật khay mà kiện không trượt ra & Cảm biến có kiện vẫn báo khi khay đã lật hết & Hạ khay rồi lật lại 1 lần; vẫn còn thì báo lỗi, chở về khu xử lý\\
+Khay không lật đủ hoặc không hạ về & Công tắc từ đầu đẩy hoặc công tắc khay hạ hết không báo & Không chạy khi khay chưa về ngang; báo lỗi\\
+Thiếu khí & Cảm biến áp bình dưới 5 bar & Bật máy nén, đủ áp mới đổ\\
+Không đọc được mã QR (mã bẩn) & Qua tâm ô mà camera không thấy mã & Đi tiếp bằng encoder + IMU tới ô sau; mất 2 mã liên tiếp thì dừng, báo\\
+Mất Wi-Fi quá 1 s & Máy tính nhúng mất tin của máy chủ & Phanh tại chỗ, giữ ô đang đứng\\
+Pin yếu & Đo điện áp pin, BMS & Báo máy chủ, nhận lệnh về dock\\
+\end{bang}
+
+\section{Yêu cầu đối với robot}
+
+\begin{bang}{@{}L{2.8cm} L{4.2cm} Y@{}}{Yêu cầu thiết kế đối với robot}\label{tab:yeu-cau}
+\hd{Yêu cầu} & \hd{Giá trị} & \hd{Lý do}\\\midrule\endhead
+Kích thước & ≤ 0.50 × 0.50 m & Lọt trong ô 0.8 m, chừa 15 cm mỗi bên để 2 robot ở 2 ô cạnh nhau không chạm\\
+Tải & Kiện ≤ 5 kg, ≤ 0.40 × 0.30 × 0.24 m & Kiện chuyển phát thường\\
+Di chuyển & Tiến, lùi, quay tại chỗ; ≥ 1.2 m/s & Lưới ô chỉ có đi thẳng và quay 90° ở tâm ô; ô nhận hàng phải lùi ra\\
+Dừng đúng chỗ & Lệch ≤ 2 cm & Kiện phải rơi gọn vào lỗ 0.6 m\\
+Đổ hàng & 1 phía, ≤ 1 s & Chỉ cần 1 cơ cấu chấp hành, đơn giản và rẻ\\
+Định vị & Không dùng lidar & Sàn kín, lưới cố định: đọc mã QR rẻ và chính xác hơn\\
+Thời gian chạy & ≥ 6 giờ mỗi lần sạc & Một ca làm việc\\
+An toàn & Tự dừng khi gặp vật cản, mép lỗ, va chạm, mất mạng & Không phụ thuộc máy chủ\\
+\end{bang}
+
+\section{Ước tính số robot}\label{sec:so-robot}
+
+Một chuyến trung bình dài 49 m (27 m tới lỗ, 22 m quay về), đo trực tiếp trên bản đồ lưới. Với tốc độ trung bình 1.5 m/s, 6 lần quay, 4 s nhận hàng và 2 s đổ hàng, một chuyến mất khoảng $T_{\text{chuyến}} = 48$ s. Với 25\% thời gian chờ ở giao lộ ($\eta_{\text{giao thông}} = 0.75$) và 20\% số robot đang sạc ($\eta_{\text{sạc}} = 0.8$), số robot cần cho năng suất $Q = 2\,000$ kiện/giờ là
+\begin{equation}
+N = \frac{Q \cdot T_{\text{chuyến}}}{3600 \cdot \eta_{\text{giao thông}} \cdot \eta_{\text{sạc}}}
+  = \frac{2000 \times 48}{3600 \times 0.75 \times 0.8} \approx 45 .
+\end{equation}
+Hệ thống chọn 40 robot, tương ứng khoảng 1\,800 kiện/giờ lý thuyết; mật độ 40 robot trên 1\,086 ô (3.7\%) còn xa ngưỡng tắc khoảng 10\%.
+
+% ================================================================ 2
+\chapter{Thiết kế mặt bằng kho}\label{ch:mat-bang}
+
+Kho là một sàn thép nâng chia lưới 62 × 26 ô (ô 0.8 m), chỉ có sàn ở chỗ có chức năng. Toàn bộ kho được sinh tự động từ một file cấu hình, nên đổi kích thước chỉ cần sửa thông số rồi sinh lại.
+
+\begin{bang}{@{}L{2.8cm} Y Y@{}}{Các khu vực trong kho}\label{tab:khu-vuc}
+\hd{Khu vực} & \hd{Thiết kế} & \hd{Chức năng}\\\midrule\endhead
+Trục chính & 6 hàng ô chạy Tây – Đông, màu trắng & Đường chung nối mọi khu\\
+Cột lỗ thả & 14 cột (8 phía Nam, 6 phía Bắc), làn rộng 4 ô dài 9 ô, màu đỏ nhạt & 2 ô sát lỗ để dừng đổ hàng, 2 ô giữa để đi vào / ra\\
+Lỗ thả & 224 lỗ 0.6 × 0.6 m, viền đỏ, bao hứng cao 1.3 m treo dưới & Mỗi lỗ một địa chỉ\\
+Khe lấy bao & Không có sàn giữa 2 dãy lỗ của 2 cột cạnh nhau & Công nhân đi bên dưới thay bao\\
+Khu nhận hàng & 15 băng tải ngoài mép Bắc, mỗi băng 1 dãy ô & Kiện rơi từ máng xuống khay robot\\
+Khu sạc & Đầu Đông, 4 hàng (sạc / lối vào / lối ra / sạc), 40 dock & Robot nghỉ và sạc, cũng là vị trí xuất phát\\
+\end{bang}
+
+\hinh{2_1_mat_bang}{Mặt bằng kho: trục chính 6 hàng ở giữa, 14 cột lỗ thả hai bên, khu nhận hàng ở mép Bắc, khu sạc ở đầu Đông. Khung A, B, C được phóng to ở hình \ref{fig:cot-lo} – \ref{fig:khu-sac}}{fig:mat-bang}
+
+\section{Khu nhận hàng}
+
+Mỗi dãy nhận hàng gồm 4 bộ phận nối tiếp:
+\begin{enumerate}
+\item Băng tải nằm ngang dài 3.2 m, mặt băng cao hơn sàn 0.9 m, chạy 0.3 m/s về phía sàn.
+\item Máng dốc khoảng 31°, chìa vào 25 cm phía trên ô nhận hàng; đáy máng cao 0.45 m, khay robot cao 0.31 m nằm ngay dưới.
+\item Cửa treo cuối máng, bản lề phía trên: buông xuống chặn kiện, lật lên 80° khi có robot trống đứng dưới; cửa chỉ đóng lại khi robot đã ra hẳn khỏi ô.
+\item Cảm biến quang ở thành máng: máng đã có kiện thì băng dãy đó dừng, nên mỗi máng chỉ có 1 kiện chờ ở cửa.
+\end{enumerate}
+Hàng ngay dưới ô nhận hàng là hành lang ngang để robot đã có kiện đi ra; hàng thứ hai là chỗ robot kế tiếp chờ. Hai dãy ngoài cùng (N01, N15) dành làm lối xuống trục chính, 13 dãy còn lại dùng để nhận hàng.
+
+\section{Robot đi trên lưới ô như thế nào}
+
+Robot không tự tìm đường trong không gian tự do mà chỉ đi trên lưới ô. Ba thứ làm cho việc này chạy được:
+\begin{itemize}
+\item Mỗi ô 0.8 m có một mã QR ở tâm. Robot chỉ dừng và quay ở tâm ô; đi qua mã nào thì biết chính xác mình đang ở ô nào, quay hướng nào (hình \ref{fig:o-luoi}).
+\item Mỗi ô có luật đi một chiều (mũi tên xám trong hình \ref{fig:cot-lo} – \ref{fig:khu-sac}): trục chính 3 hàng trên sang Đông, 3 hàng dưới sang Tây; trong cột lỗ, làn vào chỉ đi vào, làn ra chỉ đi ra, ô dừng đổ chỉ rẽ ngang vào. Nhờ vậy hai robot không bao giờ đối đầu nhau trên một ô.
+\item Máy chủ giữ chỗ từng ô theo thời gian; robot chỉ đi vào ô đã được khoá cho mình (chương \ref{ch:thuat-toan}).
+\end{itemize}
+Mũi tên trong các hình được vẽ thẳng từ luật trong chương trình điều phối (\texttt{sim/traffic.py}), nên đúng với cách robot chạy trong mô phỏng. Đường xanh dương và xanh lá là một chuyến đi mẫu.
+
+\hinh{2_2_o_luoi}{Một ô lưới: ô 800 mm, mã QR 80 mm ở tâm, robot 500 × 440 mm chừa 150 mm mỗi bên. Bên phải: robot đứng ở ô dừng đổ, quay cho lỗ nằm bên phải rồi lật khay}{fig:o-luoi}
+\hinh[0.82\textwidth]{2_3_cot_lo}{Khung A, một cột lỗ: robot chạy trên trục chính sang Tây, xuống làn vào, rẽ ngang vào ô dừng đổ cạnh lỗ H007; đổ xong ra bằng làn ra để về trục chính}{fig:cot-lo}
+\hinh{2_4_nhan_hang}{Khung B, khu nhận hàng: robot đi lên dãy N04, đứng dưới máng nhận kiện, lùi ra hành lang ngang, chạy tới lối ra N15 rồi xuống trục chính. Ô xám là robot kế tiếp đứng ở chỗ chờ}{fig:nhan-hang}
+\hinh[0.82\textwidth]{2_5_khu_sac}{Khung C, khu sạc: robot vào bằng lối giữa thứ nhất, chạy ngang vào dock K13; rời dock bằng lối giữa thứ hai}{fig:khu-sac}
+\hinh{2_6_toan_canh}{Toàn cảnh kho trong MuJoCo: sàn nâng, các cột lỗ có bao hứng bên dưới, khu nhận hàng ở mép Bắc}{fig:toan-canh}
+\hinh[0.85\textwidth]{2_7_khu_nhan_hang_3d}{Khu nhận hàng trong MuJoCo: mỗi máng giữ đúng 1 kiện chờ ở cửa, kiện tiếp theo nằm trên băng}{fig:nhan-hang-3d}
+\hinh[0.85\textwidth]{2_8_khu_sac_3d}{Khu sạc trong MuJoCo: hai hàng dock hai bên lối giữa, mỗi dock một robot}{fig:khu-sac-3d}
+
+% ================================================================ 3
+\chapter{Robot – phần cơ khí}\label{ch:co-khi}
+
+Robot là xe dẫn động vi sai 0.50 × 0.44 m, nặng 30 kg, mang một khay phẳng lật sang phải 40° bằng một xi lanh khí nén Ø25. Các thông số dưới đây dùng cho mô phỏng; bản vẽ chi tiết sẽ làm trên phần mềm CAD.
+
+\section{Cấu tạo}
+
+\begin{bang}{@{}L{3.6cm} Y@{}}{Cấu tạo cơ khí của robot}\label{tab:cau-tao}
+\hd{Bộ phận} & \hd{Thông số}\\\midrule\endhead
+Thân & 0.50 × 0.44 m, cao 0.21 m, gầm 3.5 cm, 24 kg (khung thép, pin, mạch)\\
+Dẫn động & Vi sai, 2 bánh Ø150 ở giữa thân, khoảng cách bánh 0.36 m, quay tại chỗ được\\
+Bánh đỡ & 2 bi cầu Ø40 trước và sau\\
+Khay & 0.52 × 0.52 m, mặt khay cao 0.31 m; gờ chắn 3 cm ở trước, sau và trái, mép phải để trống\\
+Bản lề khay & Trục dọc thân ở mép phải khay, cách mép 2 cm, cao 0.27 m; chặn cơ khí ở 40°\\
+Xi lanh khí nén & 1 cây tác động đơn Ø25, hành trình 108 mm; chốt đáy trên khung, chốt đầu cần dưới khay cách bản lề 0.16 m\\
+Cản va & 2 thanh đỏ trước và sau, có công tắc hành trình\\
+Cảm biến & 18 cảm biến thuộc 9 loại, bố trí ở chương \ref{ch:cam-bien}\\
+Tổng khối lượng & 30 kg không tải, 35 kg khi chở kiện 5 kg\\
+\end{bang}
+
+\hinh{3_1_cau_tao}{Cấu tạo AGV (thân và khay vẽ trong suốt để thấy xi lanh, bản lề và bánh)}{fig:cau-tao}
+\hinh{3_2_mat_truoc}{Mặt trước: xả khí thì khay nằm ngang; cấp khí 6 bar, cần đẩy 108 mm, khay lật sang phải 40°}{fig:mat-truoc}
+\hinh[0.9\textwidth]{3_3_gam}{Gầm xe: 2 bánh chủ động ở giữa, 2 bi đỡ trước và sau, camera đọc QR ở tâm}{fig:gam}
+\hinh{3_4_tach_lop}{Hình tách lớp, từ dưới lên: gầm (bi đỡ, cảm biến hụt sàn, camera QR) → tấm đáy với các khối nặng đặt thấp (pin, driver, máy nén, bình khí, xi lanh) và 2 bánh kéo ra hai bên → tầng mạch trên tấm mica → vỏ thân → bản lề → khay. Linh kiện bên trong là khối minh hoạ đúng cỡ đề xuất, chưa phải bản vẽ CAD}{fig:tach-lop}
+
+\section{Tính toán động cơ bánh}
+
+Lực kéo cần khi tăng tốc với khối lượng đầy tải $m = 35$ kg, gia tốc $a = 0.8$ m/s² và hệ số cản lăn $C_{rr} = 0.015$; mô-men mỗi bánh với bán kính $r = 0.075$ m:
+\begin{equation}
+F = m\,(a + C_{rr}\,g) = 35 \times (0.8 + 0.015 \times 9.81) = 33.1\ \text{N},
+\qquad
+\tau_{\text{bánh}} = \frac{F}{2}\,r = 16.6 \times 0.075 = 1.24\ \text{N·m}.
+\end{equation}
+Ở 1.2 m/s, bánh quay 16 rad/s (153 vòng/phút), công suất đỉnh khoảng 40 W cho cả hai bánh. Chọn động cơ có mô-men định mức từ 3 N·m mỗi bánh (hệ số an toàn trên 2 cho khe tấm sàn và va chạm nhẹ), tốc độ tối đa 1.9 m/s.
+
+\section{Giữ kiện trên khay khi chạy}
+
+Kiện nằm trên khay nhờ ma sát (hệ số $\mu \approx 0.5$), nên gia tốc cho phép lớn nhất là $\mu g = 4.9$ m/s². Bộ điều khiển giới hạn 0.8 m/s² (dư 6 lần). Khi quay tại chỗ 2 rad/s, kiện lệch tâm 0.1 m chịu gia tốc hướng tâm $\omega^2 r = 0.4$ m/s², cũng an toàn.
+
+\section{Tính toán cơ cấu lật khay}
+
+Mô-men cần quanh bản lề khi nâng khay 2.5 kg và kiện 5 kg, cả hai có trọng tâm cách bản lề $d = 0.24$ m; cánh tay đòn của xi lanh là 0.158 m:
+\begin{equation}
+M = g\,(m_{\text{khay}} + m_{\text{kiện}})\,d = 9.81 \times 7.5 \times 0.24 = 17.7\ \text{N·m},
+\qquad
+F_{\text{cần}} = \frac{M}{0.158} = 112\ \text{N}.
+\end{equation}
+Xi lanh Ø25 ở 6 bar cho lực
+\begin{equation}
+F = p\,A = 6\cdot10^{5} \times 4.91\cdot10^{-4} = 295\ \text{N},
+\end{equation}
+hệ số an toàn 2.6. Góc lật 40° lớn hơn góc ma sát $\arctan(0.5) = 26.6^\circ$, nên kiện tự trượt ra. Script sinh robot tự tính hành trình cần để đạt 40° từ vị trí hai chốt: 108 mm.
+
+\begin{bang}{@{}Y Y@{}}{Thông số cơ cấu lật khay}\label{tab:lat-khay}
+\hd{Đại lượng} & \hd{Giá trị}\\\midrule\endhead
+Thời gian lật lên 40° (mô phỏng) & ≈ 0.5 s\\
+Thời gian hạ về ngang nhờ trọng lượng & ≈ 1–1.5 s (van tiết lưu hãm tốc)\\
+Thể tích xi lanh mỗi lần lật & 53 cm³, tương đương 0.37 lít khí tự do ở 6 bar\\
+Khí tiêu thụ mỗi robot & ≈ 17 lít/giờ ở 45 lần đổ mỗi giờ\\
+\end{bang}
+
+Vì khay chỉ đổ về bên phải, khi tới ô thả robot quay tại chỗ sao cho lỗ nằm bên phải rồi mới lật.
+
+% ================================================================ 4
+\chapter{Bố trí cảm biến trên robot}\label{ch:cam-bien}
+
+Robot mang 18 cảm biến thuộc 9 loại. Vị trí mỗi cảm biến được chọn theo hai câu hỏi: robot cần biết gì ở bước nào trong chu trình (bảng \ref{tab:chu-trinh}), và chỗ nào trên thân nhìn thấy điều đó mà không bị khay, bánh hay cản va che. Các cảm biến đã được đưa vào mô hình MuJoCo (màu xanh dương trong ảnh), nên mô phỏng đọc được số đo của chúng.
+
+\section{Nguyên tắc bố trí}
+
+\begin{itemize}
+\item Khay chiếm hết mặt trên và lật sang phải, nên không đặt cảm biến nào trên nóc thân. Cảm biến nhìn ngang đặt ở mặt trước và mặt sau, ngay trên cản va, dưới mép khay (cao 0.14 m).
+\item Robot chạy cả tiến lẫn lùi (lùi ra khỏi máng và dock), nên cảm biến tránh vật cản có ở cả hai đầu.
+\item Robot quay tại chỗ quanh tâm trục bánh, nên camera QR và IMU đặt đúng tâm đó: khi quay, mã QR không trượt khỏi khung hình, IMU không chịu gia tốc hướng tâm.
+\item Sàn có 224 lỗ thủng, nên gầm có cảm biến hụt sàn ở 4 góc, nằm ngoài bánh và bi đỡ để thấy mép lỗ trước khi bánh tới.
+\item Cảm biến an toàn (cản va, hụt sàn, ToF) nối thẳng vào STM32 để phanh trong vài ms, không qua máy tính nhúng.
+\end{itemize}
+
+\section{Bảng cảm biến}
+
+Toạ độ tính từ tâm robot trên mặt sàn: $x$ hướng tiến, $y$ sang trái, $z$ lên, đơn vị mm.
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{@{}L{2.5cm} c L{2.4cm} L{2.2cm} c Y@{}}
+\caption{Bảng cảm biến: vị trí lắp và lý do bố trí}\label{tab:cam-bien}\\\toprule
+\hd{Cảm biến} & \hd{SL} & \hd{Vị trí lắp $(x, y, z)$} & \hd{Hướng, vùng nhìn} & \hd{Bước} & \hd{Vì sao đặt ở đó}\\\midrule\endfirsthead
+\toprule\hd{Cảm biến} & \hd{SL} & \hd{Vị trí lắp $(x, y, z)$} & \hd{Hướng, vùng nhìn} & \hd{Bước} & \hd{Vì sao đặt ở đó}\\\midrule\endhead
+Camera global shutter OV9281 + đèn LED vòng & 1 & (0, 0, 30), tâm gầm & Nhìn thẳng xuống, góc nhìn 70° & 2, 5, 7 & Đúng tâm quay nên mã QR luôn ở giữa ảnh khi quay; sát sàn, có đèn riêng nên không phụ thuộc ánh sáng kho\\
+IMU BNO085 & 1 & (0, 0, 65), tấm đáy & – & 2, 5 & Trên trục quay, khung cứng, xa động cơ nên ít rung và ít nhiễu từ\\
+Encoder trong động cơ bánh & 2 & (0, ±180, 75) & – & 2, 5 & Có sẵn trong động cơ BLDC; đo quãng đường giữa 2 mã QR\\
+ToF 8×8 vùng VL53L5CX & 2 & (±267, 0, 140), trước và sau & Chúc xuống 5°, 45° × 45°, xa 1.2 m & 2, 4, 5 & Dưới khay nên không bị che kể cả khi khay lật; chúc 5° để thấy cả kiện thấp rơi trên đường; mặt sau cần vì robot lùi\\
+ToF tầm ngắn VL6180X (hụt sàn) & 4 & (±215, ±190, 26), 4 góc gầm & Nhìn thẳng xuống & Mọi bước & Nằm ngoài bánh ($y = 180$) và bi đỡ ($x = 190$) nên thấy mép lỗ trước bánh; có sàn đo 26 mm, trên lỗ đo xa hơn hẳn\\
+ToF VL53L0X (có kiện) & 2 & Mặt trong gờ trái khay, $x = \pm 130$, cao 15 mm trên mặt khay & Chiếu ngang khay sang mép phải & 3, 6 & Lắp trên khay nên lật theo khay; 15 mm đủ thấy kiện dẹt; 2 tia phủ được kiện ngắn nằm lệch\\
+Công tắc từ (reed) trên xi lanh & 2 & Thân xi lanh, đầu rút và đầu đẩy & – & 6 & Cách chuẩn với xi lanh khí nén: biết piston đã đẩy hết (khay lật đủ 40°) hay rút hết\\
+Công tắc khay hạ hết & 1 & Cột trên nắp thân (0, 180, 210–290) & Khay đè lên khi nằm ngang & 2, 6 & Mép trái nâng cao nhất khi lật, nên chỉ chạm công tắc khi khay về ngang hẳn; robot chỉ chạy khi công tắc đóng\\
+Cảm biến áp 0–10 bar & 1 & Trên bình khí 0.5 l trong thân & – & 6 & Đo áp trước khi đổ; dưới 5 bar thì bật máy nén\\
+Công tắc hành trình cản va & 2 & Sau cản va trước và sau & – & Mọi bước & Chạm là dừng\\
+\bottomrule
+\end{xltabular}}
+
+Ngoài cảm biến, mặt trước có 2 tiếp điểm sạc ngay dưới cản va (robot chạy thẳng vào dock), mặt sau có nút dừng khẩn, hai bên thân có dải đèn trạng thái. Trên bus I²C có 8 cảm biến ToF cùng địa chỉ mặc định; lúc khởi động STM32 dùng chân XSHUT bật lần lượt từng con để đặt địa chỉ riêng.
+
+\hinh{4_1_cam_bien_truoc}{Bố trí cảm biến nhìn từ phía trước: ToF trước, tiếp điểm sạc, cảm biến có kiện trên gờ khay, công tắc khay hạ hết, công tắc từ trên xi lanh, IMU, cảm biến áp}{fig:cb-truoc}
+\hinh{4_2_cam_bien_sau}{Bố trí cảm biến nhìn từ phía sau: ToF sau, nút dừng khẩn, cản va sau, bình khí có cảm biến áp}{fig:cb-sau}
+\hinh[0.9\textwidth]{4_3_cam_bien_gam}{Gầm xe: 4 cảm biến hụt sàn ở 4 góc, nằm ngoài bánh và bi đỡ; camera QR có đèn LED vòng ở đúng tâm quay}{fig:cb-gam}
+\hinh{4_4_bo_tri_2d}{Hình chiếu bằng (robot trong ô lưới 800 mm) và hình chiếu cạnh: vùng nhìn của 2 ToF, độ cao lắp, tia hụt sàn}{fig:cb-2d}
+
+\section{Kiểm tra trong mô phỏng}
+
+\begin{bang}{@{}Y L{3.6cm} Y@{}}{Số đo cảm biến trong mô phỏng}\label{tab:cb-mo-phong}
+\hd{Trường hợp} & \hd{Số đo} & \hd{Kết luận}\\\midrule\endhead
+Hụt sàn, robot đứng trên sàn & 26 mm ở cả 4 góc & Ngưỡng 60 mm đủ phân biệt sàn với lỗ\\
+ToF trước / sau, đường trống & 1.60 m (tia chạm sàn) & Đúng như tính: 140 mm ÷ sin 5° = 1.6 m; chỉ xét vật gần hơn 1.2 m\\
+Có kiện, khay trống & Không thấy gì & –\\
+Có kiện, đặt 1 kiện 0.30 × 0.20 m lệch về phía trước & Tia trước 0.14 m, tia sau không thấy & Cần 2 tia, báo có kiện khi 1 trong 2 tia dưới 0.45 m\\
+Có kiện, sau khi lật khay 40° & 0.90 m và 0.96 m (tia chạm sàn) & Kiện đã ra hết, khay trống\\
+\end{bang}
+
+% ================================================================ 5
+\chapter{Robot – phần điện tử}\label{ch:dien-tu}
+
+Mỗi robot chạy pin LiFePO4 24 V 10 Ah, công suất trung bình khoảng 32 W, nên chạy được khoảng 6 giờ mỗi lần sạc (dùng 80\% dung lượng). Máy tính nhúng Raspberry Pi 5 đọc mã QR và nói chuyện với máy chủ điều phối qua Wi-Fi; vi điều khiển STM32 lo động cơ, van khí và cảm biến. Các linh kiện dưới đây là đề xuất, sẽ chốt khi làm bản vẽ CAD.
+
+\section{Linh kiện}
+
+\begin{bang}{@{}L{1.8cm} Y L{4cm} L{2.2cm}@{}}{Linh kiện điện tử đề xuất}\label{tab:linh-kien}
+\hd{Nhóm} & \hd{Linh kiện đề xuất} & \hd{Vai trò} & \hd{Giao tiếp}\\\midrule\endhead
+Nguồn & Pin LiFePO4 8S 24 V 10 Ah + BMS & Nguồn chính, bảo vệ quá dòng / quá xả & –\\
+Nguồn & 2 tiếp điểm sạc phía trước, sạc 29.2 V từ dock & Nạp pin khi đậu vào dock & –\\
+Nguồn & Hạ áp 24 V → 5.1 V 5 A & Cấp cho Raspberry Pi 5 & –\\
+Nguồn & Hạ áp 24 V → 5 V 2 A & Cấp cho STM32 và cảm biến & –\\
+Máy tính & Raspberry Pi 5 (4 GB) & Đọc QR, tính vị trí, Wi-Fi tới máy chủ & USB, UART, Wi-Fi\\
+Điều khiển & STM32H743 & Điều khiển bánh, van khí, đọc cảm biến, dừng khẩn & CAN, I²C, GPIO, ADC\\
+Dẫn động & 2 động cơ BLDC liền bánh 24 V có encoder + driver 2 kênh ZLAC8015D & Chạy vi sai, đo quãng đường & CANopen\\
+Khí nén & Máy nén khí mini 24 V + bình 0.5 lít + cảm biến áp 0–10 bar & Giữ áp 6–7 bar & MOSFET, ADC\\
+Khí nén & Van điện từ 3/2 thường đóng 24 V + van tiết lưu & Cấp khí lật khay, xả khí cho khay hạ & MOSFET\\
+Khí nén & Xi lanh ISO 6432 Ø25 hành trình 125 mm, dùng 1 phía & Lật khay 40° & –\\
+Cảm biến & Camera global shutter (đầu OV9281) + đèn LED vòng, nhìn xuống sàn & Đọc mã QR mỗi ô & USB\\
+Cảm biến & 2 ToF 8×8 vùng VL53L5CX (trước, sau); 4 ToF VL6180X hụt sàn; 2 ToF VL53L0X có kiện & Vật cản trước / sau, mép lỗ, kiện trên khay & I²C\\
+Cảm biến & IMU BNO085 & Góc quay giữa 2 lần đọc QR & I²C\\
+Cảm biến & 2 công tắc cản va, 1 công tắc khay hạ hết, 2 công tắc từ trên xi lanh & Dừng khẩn, xác nhận khay lật đủ / về ngang & GPIO\\
+\end{bang}
+
+\section{Sơ đồ khối nguồn và tín hiệu}
+
+Động cơ, máy nén và van lấy điện thẳng từ thanh 24 V; Pi 5 và STM32 có mạch hạ áp riêng nên sụt áp khi động cơ tăng tốc không làm khởi động lại máy tính (hình \ref{fig:nguon}). Pi 5 lo phần cần mạng và hình ảnh; STM32 giữ các vòng an toàn phải phản ứng trong vài ms (hình \ref{fig:tin-hieu}).
+
+\tikzset{
+  khoi/.style={draw=gray!70, rounded corners=3pt, minimum height=8mm, align=center, font=\small, fill=white},
+  chinh/.style={khoi, draw=xanh, thick, fill=xanh!8},
+  nguon/.style={-{Latex[length=2mm]}, dodam, thick},
+  tin/.style={-{Latex[length=2mm]}, gray!70!black},
+  hai/.style={{Latex[length=2mm]}-{Latex[length=2mm]}, gray!70!black},
+  nhan/.style={font=\scriptsize, text=gray!40!black},
+}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=4mm]
+  \node[khoi, minimum width=3.4cm] (sac) {Tiếp điểm sạc 29.2 V};
+  \node[chinh, minimum width=3.4cm, below=7mm of sac] (pin) {\textbf{Pin LiFePO4 24 V}\\[-1pt]{\scriptsize 10 Ah + BMS}};
+  \node[khoi, minimum width=3.4cm, below=7mm of pin] (cc) {Cầu chì 15 A\\[-1pt]{\scriptsize nút dừng khẩn}};
+  \draw[nguon] (sac) -- (pin);
+  \draw[nguon] (pin) -- (cc);
+  \coordinate (bus) at ($(cc.east)+(9mm,0)$);
+  \foreach \i/\a/\b in {1/Driver ZLAC8015D/2 động cơ BLDC liền bánh 24 V,
+                        2/MOSFET + cầu chì/Máy nén mini 24 V + bình 0.5 l,
+                        3/MOSFET + cầu chì/{Van 3/2 24 V → xi lanh Ø25},
+                        4/Hạ áp 5.1 V 5 A/Raspberry Pi 5 + camera QR,
+                        5/Hạ áp 5 V 2 A/STM32H743 + cảm biến} {
+    \node[khoi, minimum width=3.3cm, anchor=west] (a\i) at ($(bus)+(6mm,{(3-\i)*13mm})$) {\a};
+    \node[khoi, minimum width=5.2cm, right=6mm of a\i] (b\i) {\b};
+    \draw[nguon] (a\i) -- (b\i);
+    \draw[nguon] (a\i.west -| bus) -- (a\i.west);
+  }
+  \draw[dodam, line width=1.6pt] (a1.west -| bus) -- (a5.west -| bus);
+  \draw[dodam, thick] (cc.east) -- (bus);
+  \node[nhan, above=0pt of a1.north west, anchor=south east, xshift=-1mm] {thanh 24 V};
+\end{tikzpicture}
+\caption{Sơ đồ khối nguồn: pin 24 V cấp thẳng cho tải lớn, hai mạch hạ áp cấp 5 V cho phần điều khiển}\label{fig:nguon}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=5mm]
+  \node[khoi, minimum width=4cm] (sv) {\textbf{Máy chủ điều phối}};
+  \node[khoi, minimum width=4cm, below=11mm of sv] (pi) {\textbf{Raspberry Pi 5}};
+  \node[chinh, minimum width=4cm, below=11mm of pi, text width=4cm] (stm) {\textbf{STM32H743}\\[2pt]
+     \scriptsize đọc cảm biến, bám tốc độ bánh\\ \scriptsize phanh khẩn khi chạm cản va, hụt sàn\\
+     \scriptsize mất Wi-Fi quá 1 s thì dừng\\ \scriptsize đóng / mở van khí lật khay};
+  \node[khoi, minimum width=3.6cm, left=14mm of pi] (cam) {Camera QR (OV9281)};
+  \draw[hai] (sv) -- node[nhan, right] {Wi-Fi: chuỗi ô được đi, vị trí robot} (pi);
+  \draw[hai] (pi) -- node[nhan, right] {UART} (stm);
+  \draw[tin] (cam) -- node[nhan, above] {USB} (pi);
+  \node[khoi, minimum width=3.6cm, left=14mm of stm.north west, anchor=north east, yshift=4mm] (s1) {8 ToF + IMU BNO085};
+  \node[khoi, minimum width=3.6cm, below=3mm of s1, text width=3.6cm] (s2) {Cản va, công tắc khay,\\ 2 công tắc từ};
+  \node[khoi, minimum width=3.6cm, below=3mm of s2] (s3) {Cảm biến áp 0–10 bar};
+  \foreach \s/\g in {s1/I²C, s2/GPIO, s3/ADC} \draw[tin] (\s.east) -- node[nhan, above] {\g} (\s.east -| stm.west);
+  \node[khoi, minimum width=3.6cm, right=14mm of stm.north east, anchor=north west, yshift=4mm] (o1) {Driver ZLAC8015D → bánh};
+  \node[khoi, minimum width=3.6cm, below=3mm of o1] (o2) {MOSFET → máy nén};
+  \node[khoi, minimum width=3.6cm, below=3mm of o2] (o3) {MOSFET → van 3/2};
+  \foreach \o/\g in {o1/CAN, o2/GPIO, o3/GPIO} \draw[tin] (\o.west -| stm.east) -- node[nhan, above] {\g} (\o.west);
+\end{tikzpicture}
+\caption{Sơ đồ khối tín hiệu: máy chủ ra lệnh theo ô qua Wi-Fi; STM32 tự phanh khi va chạm, không chờ Pi}\label{fig:tin-hieu}
+\end{figure}
+
+\section{Nguyên tắc định vị}
+
+Camera dưới gầm đọc mã QR khi robot đi qua tâm mỗi ô, cho vị trí và hướng sai số vài mm. Giữa hai mã, encoder bánh và IMU ước lượng quãng đường; sai số chỉ tích luỹ trong 0.8 m rồi về 0 ở mã tiếp theo. Robot không cần lidar vì sàn là khu kín và việc tránh nhau do máy chủ khoá ô.
+
+\section{An toàn}
+
+\begin{itemize}
+\item Chạm cản va, ToF thấy vật cản dưới 0.3 m, cảm biến hụt sàn đo xa hơn 6 cm, hoặc mất Wi-Fi quá 1 s: STM32 phanh ngay, không chờ Pi.
+\item Van khí thường đóng: mất điện thì xả khí, khay tự hạ về ngang.
+\item Cầu chì chính 15 A sau pin; mỗi nhánh tải có cầu chì riêng.
+\end{itemize}
+
+\section{Ngân sách công suất}
+
+\begin{bang}{@{}Y r r@{}}{Ngân sách công suất của một robot}\label{tab:cong-suat}
+\hd{Tải} & \hd{Trung bình (W)} & \hd{Đỉnh (W)}\\\midrule\endhead
+2 động cơ bánh + driver & 15 & 80\\
+Raspberry Pi 5 + camera + đèn & 11 & 20\\
+STM32 + cảm biến & 2 & 3\\
+Máy nén khí (chạy khoảng 1 phút mỗi giờ) & 1 & 60\\
+Van điện từ & < 1 & 3\\
+Driver nghỉ, hao hụt hạ áp & 3 & 10\\\midrule
+\hd{Tổng} & \hd{≈ 32} & \hd{≈ 176 (7.3 A ở 24 V)}\\
+\end{bang}
+
+Pin 24 V × 10 Ah = 256 Wh; dùng 80\% thì 205 Wh ÷ 32 W ≈ 6.4 giờ. Khí tiêu thụ khoảng 17 lít/giờ nên máy nén mini chỉ chạy khoảng một phút mỗi giờ.
+
+% ================================================================ 6
+\chapter{Phần mềm và thuật toán}\label{ch:thuat-toan}
+
+Máy chủ điều phối quyết định mọi thứ ở tầm đội: giao việc, lập đường, khoá ô, gỡ kẹt, mở cửa trạm nhận hàng. Robot chỉ làm việc ở tầm ô: chạy tới ô được phép, báo vị trí, lật khay khi được lệnh. Thuật toán điều phối gồm 3 tầng cộng phần giao việc.
+
+\section{Điều khiển một robot}
+
+\begin{itemize}
+\item \textbf{Chạy tới điểm:} robot bám đúng đoạn thẳng nối điểm đầu với điểm cuối, không chỉ nhắm vào đích, nên không trôi ngang. Vận tốc theo đường cong phanh $v = \sqrt{2ad}$, gia tốc tối đa 0.8 m/s², vận tốc tối đa 1.2 m/s.
+\item \textbf{Quay tại chỗ:} hướng lệch quá 10° thì phanh hẳn về 0 rồi mới quay (tối đa 2 rad/s), không vừa chạy vừa cua.
+\item \textbf{Chạy lùi:} đích gần (dưới 1 m) ngay sau lưng thì lùi 0.3 m/s, dùng để ra khỏi gầm máng hoặc dock mà không phải quay đầu bên dưới.
+\item \textbf{Đổ hàng:} quay cho lỗ nằm bên phải, cấp khí (khay lật 40°), chờ 0.5 s, xả khí (khay tự hạ).
+\end{itemize}
+Bám hướng khi chạy thẳng, với $e$ là độ lệch ngang so với đoạn thẳng, $\psi$ là hướng robot:
+\begin{equation}
+\omega = 4\,\big(\psi_{\text{đoạn}} - \arctan(1.5\,e) - \psi\big),
+\qquad
+v = \min\!\big(1.2,\ \sqrt{2 \cdot 0.8 \cdot d_{\text{còn lại}}}\big).
+\end{equation}
+
+\section{Tầng 1 – luật giao thông một chiều}
+
+\begin{bang}{@{}L{3cm} Y@{}}{Luật giao thông một chiều}\label{tab:luat}
+\hd{Khu vực} & \hd{Luật}\\\midrule\endhead
+Trục chính & 3 hàng trên chạy sang Đông, 3 hàng dưới chạy sang Tây; đổi hàng theo chiều dọc tự do\\
+Cột lỗ & Làn thứ 2 chỉ đi vào, làn thứ 3 chỉ đi ra; 2 làn sát lỗ không đi dọc, chỉ rẽ ngang vào để đổ hàng\\
+Khu nhận hàng & 13 dãy chỉ đi lên; hành lang ngang ngay dưới ô nhận hàng; 2 dãy ngoài cùng chỉ đi xuống trục chính\\
+Ô nhận hàng & Chỉ vào khi đó là đích, chỉ ra bằng cách lùi; không đi xuyên qua\\
+Khu sạc & Lối thứ 2 chỉ đi vào, lối thứ 3 chỉ đi ra; ô sạc chỉ vào / ra theo chiều ngang\\
+\end{bang}
+
+Luật một chiều loại bỏ trường hợp hai robot đối đầu trên cùng một ô, kiểu kẹt khó gỡ nhất.
+
+\section{Tầng 2 – Windowed Cooperative A* (WHCA*)}
+
+Mỗi robot tìm đường trên trạng thái (ô, hướng, thời điểm). Một bước thời gian là 0.8 s, đủ chạy qua một ô.
+
+\begin{bang}{@{}Y c L{3cm}@{}}{Các hành động của A* và chi phí}\label{tab:astar}
+\hd{Hành động} & \hd{Chi phí (bước)} & \hd{Ô bị chiếm}\\\midrule\endhead
+Chạy tới 1 ô (đúng luật) & 1 & Ô mới\\
+Quay 90° tại chỗ & 2 & Ô hiện tại\\
+Lùi 1 ô (từ ô nhận hàng hoặc dock) & 3 & Cả 2 ô\\
+Đứng chờ & 1 & Ô hiện tại\\
+\end{bang}
+
+\begin{itemize}
+\item \textbf{Ước lượng (heuristic):} số ô ít nhất tới đích theo đúng luật một chiều, tính bằng BFS ngược từ đích, lưu sẵn cho từng đích.
+\item \textbf{Bảng giữ chỗ:} robot lập xong kế hoạch thì ghi các cặp (ô, thời điểm) vào bảng; robot sau tránh các cặp đó, kể cả hai robot đổi chỗ cho nhau. Ô đích được giữ tiếp từ lúc tới nơi cho tới khi robot có kế hoạch mới.
+\item \textbf{Cửa sổ 15 bước (khoảng 12 s):} chỉ tránh chỗ đã giữ trong 15 bước tới; xa hơn chỉ theo luật, và các trạng thái được gộp theo (ô, hướng) nên phần tìm kiếm xa chỉ còn như A* thường. Mỗi lần lập kế hoạch mất vài chục ms.
+\end{itemize}
+
+\section{Tầng 3 – thi hành an toàn và gỡ kẹt}
+
+\begin{itemize}
+\item \textbf{Khoá ô:} robot chỉ được vào ô đã khoá, khoá trước tối đa 3 ô, ai tới trước khoá trước. Ô cũ được nhả khi tâm robot cách tâm ô từ 0.66 m (nửa ô + nửa thân + dư). Hai robot vì thế không bao giờ chung một ô, dù chạy nhanh hay chậm hơn kế hoạch.
+\item \textbf{Chạy liền mạch:} khi các ô đã khoá cùng nằm trên một đoạn thẳng, đích được kéo dài ngay khi robot đang chạy, không dừng ở từng ô.
+\item \textbf{Gỡ kẹt:} mỗi 0.5 s dựng đồ thị ``ai chờ ai''. Có vòng chờ, hoặc một robot chờ quá 8 s, thì robot đó lập lại kế hoạch và né các ô đang bị giữ trong 15 bước tới; mỗi robot tối đa một lần mỗi 5 s.
+\end{itemize}
+
+\section{Giao việc và trạm nhận hàng}
+
+\begin{itemize}
+\item Mỗi dãy nhận hàng có 2 chỗ: ô nhận hàng và một chỗ chờ ngay phía sau. Dãy còn chỗ thì gọi robot rảnh gần nhất (theo khoảng cách đúng luật).
+\item Kiện rơi vào khay thì robot nhận địa chỉ đích và lập đường tới ô cạnh lỗ; robot chờ phía sau tiến lên ô nhận hàng.
+\item Đổ xong, robot nhận việc mới ngay tại chỗ; hết việc thì về dock.
+\item Trạm nhận hàng mở cửa khi có kiện chờ ở cửa, có robot đứng yên trong ô và khay robot còn trống. Cửa giữ mở tới khi robot ra hẳn khỏi ô, để cửa không đè lên kiện cao trên khay.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=7mm, st/.style={khoi, minimum width=2.9cm, minimum height=11mm}]
+  \node[st] (dock) {\textbf{Ở dock}\\[-1pt]{\scriptsize đang sạc, chờ việc}};
+  \node[st, right=of dock] (cho) {\textbf{Tới chỗ chờ}\\[-1pt]{\scriptsize sau ô nhận hàng}};
+  \node[st, right=of cho] (nhan) {\textbf{Tới ô nhận hàng}\\[-1pt]{\scriptsize khi ô đã trống}};
+  \node[st, chinh, minimum width=2.9cm, minimum height=11mm, right=of nhan] (kien) {\textbf{Nhận kiện}\\[-1pt]{\scriptsize cửa máng mở}};
+  \node[st, below=16mm of kien] (lo) {\textbf{Tới ô cạnh lỗ}\\[-1pt]{\scriptsize lùi ra rồi đi}};
+  \node[st, chinh, minimum width=2.9cm, minimum height=11mm, left=of lo] (do) {\textbf{Đổ hàng}\\[-1pt]{\scriptsize quay, lật khay 40°}};
+  \node[draw=gray!70, diamond, aspect=2.2, inner sep=1pt, font=\scriptsize, below=16mm of cho] (hoi) {Còn dãy trống?};
+  \node[st, below=16mm of dock] (ve) {\textbf{Về dock}\\[-1pt]{\scriptsize đỗ vào ô sạc}};
+  \draw[tin] (dock) -- (cho);
+  \draw[tin] (cho) -- (nhan);
+  \draw[tin] (nhan) -- (kien);
+  \draw[tin] (kien) -- node[nhan, right] {địa chỉ đích} (lo);
+  \draw[tin] (lo) -- (do);
+  \draw[tin] (do) -- (hoi);
+  \draw[tin] (hoi) -- node[nhan, right] {có: nhận việc mới} (cho);
+  \draw[tin] (hoi) -- node[nhan, above] {không} (ve);
+  \draw[tin] (ve) -- (dock);
+\end{tikzpicture}
+\caption{Vòng đời một robot: vừa đổ hàng xong nhận ngay việc mới, chỉ về dock khi hết việc. Hai ô tô màu là hai lúc robot làm việc với kiện}\label{fig:vong-doi}
+\end{figure}
+
+% ================================================================ 7
+\chapter{Mô phỏng và kết quả}\label{ch:ket-qua}
+
+Từng bộ phận đã chạy đúng trong mô phỏng: kiện đi từ băng tải vào khay, robot chở tới lỗ và đổ trúng bao, cả đội 40 robot chạy liên tục không va chạm. Năng suất cả đội hiện mới đạt 200–585 kiện/giờ, thấp hơn mục tiêu 2\,000 và đang được tinh chỉnh.
+
+\section{Môi trường mô phỏng}
+
+\begin{bang}{@{}L{3.4cm} Y@{}}{Công cụ mô phỏng}\label{tab:mo-phong}
+\hd{Thành phần} & \hd{Công cụ}\\\midrule\endhead
+Vật lý & MuJoCo 3.17, bước 4 ms, bộ tích phân implicitfast\\
+Kho, robot & Sinh tự động từ 2 file cấu hình YAML (\texttt{warehouse.yaml}, \texttt{robot.yaml})\\
+Xi lanh khí nén & Actuator kiểu cylinder: điều khiển bằng áp suất, có trễ nạp khí 0.08 s\\
+Cơ cấu lật khay & Cơ cấu khép kín: thân xi lanh quay quanh chốt đáy, cần trượt, đầu cần nối khay\\
+Băng tải & Kéo kiện bằng đặt vận tốc cho kiện nằm trên mặt băng\\
+Hiển thị & Cửa sổ MuJoCo; ROS 2 Humble + RViz qua gói \texttt{sorting\_bridge} (bản đồ, mô hình kho, TF 40 robot 50 Hz)\\
+\end{bang}
+
+Với 40 robot, bật tính cảm biến tự động thì mô phỏng chỉ đạt 0.6 lần thời gian thực, vì 40 tia ToF quét qua khoảng 4\,700 vật thể mỗi bước. Tắt tính cảm biến tự động (chỉ tính khi cần đọc) và dùng bước 4 ms thì đạt khoảng 1.8–2.2 lần thời gian thực.
+
+\section{Kết quả từng bài thử}
+
+\begin{bang}{@{}L{4.6cm} Y@{}}{Kết quả các bài thử riêng lẻ}\label{tab:bai-thu}
+\hd{Bài thử} & \hd{Kết quả}\\\midrule\endhead
+Thả kiện lên lỗ, lên sàn, lên băng & Kiện trên lỗ rơi vào bao; trên sàn và trên băng nằm yên\\
+Xi lanh khí nén 6 bar & Khay lật tới khoảng 40° trong 0.5 s; xả khí thì hạ về ngang trong 1–1.5 s\\
+Khu nhận hàng, 3 robot xếp hàng ở N15 & 3 chu trình nhả kiện, cả 3 kiện nằm trên khay, không kiện nào rơi; các dãy khác mỗi máng giữ đúng 1 kiện\\
+1 robot đổ hàng (H005 Tây, H006 Đông, H142 Đông cột Bắc) & Cả 3 lỗ đều vào đúng bao; dừng lệch 1.6 cm so với tâm ô\\
+Lập kế hoạch cùng lúc cho 40 robot ở giây 0 & 38/40 robot có kế hoạch, không trùng (ô, thời điểm) nào; tổng 1.2 s; 2 robot còn lại tự thử lại ở chu kỳ sau\\
+Cảm biến định vị và hiển thị ROS 2 & TF phát đều 50 Hz; lệnh \texttt{goal\_cell} đưa R01 từ dock tới đúng ô nhận hàng N01\\
+\end{bang}
+
+\section{Một vòng giao hàng trọn vẹn}
+
+Bài thử chạy với 40 robot trong kho, chỉ robot R01 làm việc.
+
+\begin{bang}{@{}Y r@{}}{Thời gian từng chặng của một vòng giao hàng (R01)}\label{tab:mot-vong}
+\hd{Chặng} & \hd{Thời gian (s)}\\\midrule\endhead
+Dock → ô nhận hàng N01 & 39.7\\
+Chờ kiện rơi vào khay & 1.0\\
+Lùi ra khỏi gầm máng → ô cạnh lỗ H109 & 43.8\\
+Quay cho lỗ bên phải, lật khay & 3.2\\
+Về dock & 28.8\\
+\end{bang}
+
+Kiện vào đúng bao H109, robot về dock lệch 1.8 cm.
+
+\section{Cả đội 40 robot làm việc liên tục}
+
+\begin{bang}{@{}Y c c c c@{}}{Kết quả chạy cả đội 40 robot}\label{tab:ca-doi}
+\hd{Lần chạy} & \hd{Thời gian} & \hd{Kiện vào bao} & \hd{Năng suất ổn định} & \hd{Khoảng cách tâm nhỏ nhất}\\\midrule\endhead
+Trước khi sửa heuristic ô xuất phát & 6 phút & 45 & 585 kiện/giờ & 0.75 m\\
+Sau khi sửa & 8 phút & 27 (44 chuyến đổ) & 200 kiện/giờ & 0.75 m\\
+\end{bang}
+
+Không có va chạm: thân robot 0.50 × 0.44 m nên tâm phải gần dưới khoảng 0.45 m mới chạm nhau. Năng suất còn xa mục tiêu vì 3 nguyên nhân đã thấy trong nhật ký chạy:
+\begin{enumerate}
+\item Tắc ở lối ra khu nhận hàng và trục chính: từ phút thứ 5, khoảng 11–13 robot đang đi đổ hàng tiến rất chậm.
+\item Nhiều lần lập kế hoạch không thành (778 trên 1\,318 lần trong lần chạy 8 phút), robot phải đứng chờ để thử lại.
+\item Một số kiện trượt ra ngoài bao khi đổ: 44 chuyến đổ nhưng chỉ 27 kiện vào bao.
+\end{enumerate}
+
+\hinh{7_1_doi_40}{Toàn cảnh kho với 40 robot ở khu sạc và 15 băng tải ở mép Bắc}{fig:doi-40}
+\hinh[0.85\textwidth]{7_2_mo_cua}{Khu nhận hàng: cửa treo lật lên, kiện đã nằm trên khay robot; hai robot phía sau xếp hàng chờ}{fig:mo-cua}
+\hinh[0.85\textwidth]{7_3_lat_khay}{Robot đứng cạnh lỗ, lật khay 40° đổ kiện xuống bao}{fig:lat-khay}
+\hinh[0.85\textwidth]{7_4_doi_dang_chay}{Cả đội đang làm việc (\texttt{tools/run\_fleet.py --view}): robot chở kiện chạy trên trục chính trắng, rẽ vào các làn đỏ nhạt để đổ hàng xuống lỗ; góc phải dưới là khu nhận hàng}{fig:doi-chay}
+
+% ================================================================ 8
+\chapter{Kết luận và hướng phát triển}\label{ch:ket-luan}
+
+Hệ thống đã có đủ các phần và từng phần chạy đúng trong mô phỏng: kho phân loại 224 địa chỉ, robot vi sai khay lật khí nén, khu nhận hàng tự động, và bộ điều phối 3 tầng giúp 40 robot chạy cùng lúc không va chạm. Phần còn thiếu là năng suất: mới 200–585 kiện/giờ so với mục tiêu khoảng 2\,000.
+
+\section{Việc tiếp theo}
+
+\begin{itemize}
+\item Giảm tắc ở lối ra khu nhận hàng: mở thêm lối xuống trục chính, để robot chờ ở chỗ không chắn hành lang.
+\item Giảm số lần lập kế hoạch thất bại: lập lại theo chu kỳ cho cả đội, ưu tiên robot đang chở hàng.
+\item Cho kiện vào bao chắc hơn: robot dừng sát lỗ hơn hoặc tăng góc lật, đo lại tỉ lệ kiện vào bao.
+\item Chạy dài 30–60 phút với 20, 30, 40 robot để có đường năng suất theo số robot.
+\item Thêm mô hình pin: robot tự về dock khi pin dưới 30\%.
+\item Đưa bộ điều phối vào cầu nối ROS 2 để xem cả đội làm việc trên RViz; thêm lệnh lật khay qua ROS 2.
+\item Vẽ chi tiết robot trên phần mềm CAD, cập nhật lại thông số vào \texttt{config/robot.yaml}.
+\end{itemize}
+
+Mã nguồn: \url{https://github.com/hungnq676/sorting-robot-sim}.
+
+\end{document}

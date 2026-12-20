@@ -31,7 +31,7 @@ def build(gm, root=ROOT, robots="agv", parcels=True, seed=3, fast=True):
         for sp in spawns:
             add_placeholder_robot(spec, sp["robot"], sp["xy"], fz, sp["yaw_deg"])
     if parcels == "pool":                              # kiện dự trữ cho chạy liên tục (Feeder đưa lên băng)
-        plist = spawn_pool(spec, gm, 60, seed)
+        plist = spawn_pool(spec, gm, 100, seed)
     else:
         plist = spawn_parcels(spec, gm, np.random.default_rng(seed)) if parcels else []
     m = spec.compile()

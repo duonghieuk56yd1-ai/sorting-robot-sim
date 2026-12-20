@@ -38,3 +38,9 @@ cylinder:               # 1 xi lanh khí nén tác động đơn dưới khay: c
   pressure: 600000      # áp khí cấp 6 bar (Pa)
   timeconst: 0.08       # thời gian nạp khí (s)
   flow_damping: 400     # cản do van tiết lưu (N.s/m): giới hạn tốc độ lật
+
+sensors:                # bố trí cảm biến (toạ độ m, gốc ở tâm robot trên mặt sàn)
+  tof_z: 0.14           # ToF trước / sau: ngay trên cản va, dưới khay
+  cliff_x: 0.215        # cảm biến hụt sàn ở 4 góc gầm (trước / sau bánh và bi đỡ)
+  cliff_y: 0.19
+  parcel_x: 0.13        # 2 cảm biến có kiện trên gờ trái khay, cách giữa khay +-0.13 m

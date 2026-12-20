@@ -6,6 +6,9 @@ Cảm biến quang báo máng của dãy nào đã có kiện thì băng dãy đ
 import mujoco
 import numpy as np
 
+PITCH = 0.75        # m: khoảng cách tâm tối thiểu giữa 2 kiện liền nhau trên băng (kiện dài tối đa 0.4 m + khe)
+INFEED_ZONE = 0.8   # m: vùng đầu băng phải trống mới đặt kiện mới lên
+
 
 def spawn_parcels(spec, gm, rng, per_lane=(1, 3)):
     """Đặt kiện trên mặt băng các dãy nhận hàng. per_lane: (min, max) kiện mỗi dãy, hoặc dict id dãy -> số kiện."""
@@ -72,12 +75,30 @@ class Conveyors:
                 busy.add(lane)
         return busy
 
-    def drive(self, d, stopped):
-        """Kéo kiện trên các băng không bị dừng."""
+    def on_belt(self, d):
+        """id dãy -> [(y, tên kiện)] các kiện đang nằm trên mặt băng, xếp từ đầu gần máng ra."""
+        out = {}
         for name, lane in self.lane_of.items():
-            if lane is None or lane in stopped:
+            if lane is None:
                 continue
             p = d.body(name).xpos
             if p[1] > self.yT and abs(p[0] - self.lane_x[lane]) < self.half_w and p[2] < self.zT + 0.3:
+                out.setdefault(lane, []).append((p[1], name))
+        for v in out.values():
+            v.sort()
+        return out
+
+    def infeed_clear(self, d, lane, belt_end):
+        """Cảm biến đầu băng: khoảng INFEED_ZONE cuối băng (chỗ đặt kiện mới) không có kiện."""
+        return all(y < belt_end - INFEED_ZONE for y, _ in self.on_belt(d).get(lane, []))
+
+    def drive(self, d, stopped):
+        """Băng tích luỹ theo vùng (zero-pressure accumulation): kiện chỉ chạy khi kiện phía trước cách đủ PITCH;
+        kiện đầu tiên chỉ chạy khi dãy không bị dừng (máng trống, cửa đóng). Kiện đứng thì giữ yên, không xô nhau."""
+        for lane, items in self.on_belt(d).items():
+            ahead_y, ahead_moving = None, lane not in stopped
+            for y, name in items:
+                moving = ahead_moving if ahead_y is None else (ahead_moving or y - ahead_y > PITCH)
                 a = self.dof[name]
-                d.qvel[a:a + 2] = [0.0, -self.speed]
+                d.qvel[a:a + 2] = [0.0, -self.speed if moving else 0.0]
+                ahead_y, ahead_moving = y, moving

@@ -4,7 +4,8 @@
 Chạy:  python3 tools/view_robot.py --view          # cửa sổ: robot trên nền trơn, thân trong suốt, khay tự lật / hạ
        python3 tools/view_robot.py --view --solid  # thân đặc
        MUJOCO_GL=glfw python3 tools/view_robot.py  # xuất ảnh vào media/images/robot/
-Ảnh: cau_tao.png (có chú thích bộ phận), truoc.png (khay ngang / khay lật), canh.png, tren.png, gam.png, toan_canh.png
+Ảnh: cau_tao.png (có chú thích bộ phận), truoc.png (khay ngang / khay lật), canh.png, tren.png, gam.png, toan_canh.png,
+     cam_bien_truoc.png, cam_bien_sau.png, cam_bien_gam.png (vị trí cảm biến), bo_tri_cam_bien.png (bản vẽ 2D vùng nhìn)
 """
 import argparse
 import math
@@ -103,7 +104,7 @@ def export():
             ("Bánh chủ động Ø150 (vi sai, 2 bánh)", b(wheel), (0.97, 0.50), "right"),
             ("Dải đèn trạng thái", led_p, (0.04, 0.48), "left"),
             ("Cản va trước / sau", [0.258, -0.12, 0.085], (0.04, 0.70), "left"),
-            ("Cảm biến khoảng cách ToF", s("tof") + [-0.01, 0, 0], (0.97, 0.66), "right"),
+            ("Cảm biến khoảng cách ToF", s("tof_f") + [-0.01, 0, 0], (0.97, 0.66), "right"),
             ("Bi đỡ Ø40 trước / sau", g("caster_f"), (0.97, 0.86), "right"),
             ("Thân 0.50 × 0.44 m: pin, mạch, động cơ", g("chassis") + [0.12, 0.08, -0.03], (0.04, 0.86), "left"),
         ]
@@ -174,7 +175,141 @@ def export():
         ax.text(0.5 * W, 0.05 * H, "Gầm xe (nhìn từ dưới lên)", ha="center", fontsize=17, weight="bold", color="#2A2A2E")
         fig.savefig(OUT / "gam.png")
         plt.close(fig)
-    print(f"Ảnh: {OUT}/ (cau_tao, truoc, canh, tren, gam, toan_canh)")
+    export_sensors()
+    print(f"Ảnh: {OUT}/ (cau_tao, truoc, canh, tren, gam, toan_canh, cam_bien_*, bo_tri_cam_bien)")
+
+
+def _labelled(r, img, labels, title, out):
+    fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.imshow(img)
+    ax.axis("off")
+    pts = [(name, *project(r, p)) for name, p in labels]
+    u_mid = float(np.median([u for _, u, _ in pts]))
+    for side, ha, x_txt in (("L", "left", 0.03), ("R", "right", 0.97)):
+        group = sorted([q for q in pts if (q[1] < u_mid) == (side == "L")], key=lambda q: q[2])
+        ys = np.linspace(0.14, 0.88, len(group)) if len(group) > 1 else [0.5]
+        for (name, u, v), ty in zip(group, ys):
+            _label(ax, name, u, v, x_txt, ty, ha)
+    ax.text(0.5 * W, 0.05 * H, title, ha="center", fontsize=17, weight="bold", color="#2A2A2E")
+    fig.savefig(OUT / out)
+    plt.close(fig)
+
+
+def export_sensors():
+    """Ảnh vị trí cảm biến: 2 góc nhìn trên (trước, sau), 1 góc nhìn gầm; thân trong suốt."""
+    m, d = build(xray=True)
+    settle(m, d, 0.0)
+    s = lambda name: d.site_xpos[m.site(name).id].copy()
+    g = lambda name: d.geom_xpos[m.geom(name).id].copy()
+    opt = mujoco.MjvOption()
+    opt.flags[mujoco.mjtVisFlag.mjVIS_RANGEFINDER] = 0          # ẩn tia đo của rangefinder
+    reed = [i for i in range(m.ngeom) if m.geom_bodyid[i] == m.body("cyl_barrel").id and m.geom_size[i][0] < 0.005]
+    with mujoco.Renderer(m, H, W) as r:
+        r.update_scene(d, camera([0.02, 0.0, 0.17], 1.25, 150, -28), scene_option=opt)
+        _labelled(r, r.render(), [
+            ("ToF 8×8 vùng phía trước (VL53L5CX)", s("tof_f")),
+            ("2 tiếp điểm sạc", [0.268, -0.08, 0.043]),
+            ("2 cảm biến có kiện trên gờ trái khay", s("parcel_f")),
+            ("Công tắc khay hạ hết", [0.0, 0.18, 0.27]),
+            ("2 công tắc từ trên xi lanh (rút hết / đẩy hết)", d.geom_xpos[reed[1]].copy()),
+            ("Cảm biến áp suất bình khí", [-0.04, 0.12, 0.10]),
+            ("IMU ở tâm thân, trên trục bánh", s("imu")),
+            ("Cản va có công tắc hành trình", [0.258, 0.12, 0.085]),
+            ("Encoder trong động cơ bánh", d.xpos[m.body("wheel_r").id].copy()),
+        ], "Bố trí cảm biến – nhìn từ phía trước bên phải (cảm biến màu xanh dương)", "cam_bien_truoc.png")
+        r.update_scene(d, camera([-0.02, 0.0, 0.15], 1.25, -20, -18), scene_option=opt)
+        _labelled(r, r.render(), [
+            ("ToF 8×8 vùng phía sau (chạy lùi)", s("tof_b")),
+            ("Nút dừng khẩn", [-0.28, -0.14, 0.165]),
+            ("Cản va sau có công tắc hành trình", [-0.258, 0.12, 0.085]),
+            ("Bình khí 0.5 l + cảm biến áp", [-0.13, 0.12, 0.10]),
+            ("Dải đèn báo trạng thái", [0.0, 0.222, 0.18]),
+        ], "Bố trí cảm biến – nhìn từ phía sau", "cam_bien_sau.png")
+        plane = [i for i in range(m.ngeom) if m.geom_type[i] == mujoco.mjtGeom.mjGEOM_PLANE][0]
+        m.geom_rgba[plane][3] = 0.0
+        r.update_scene(d, camera([0, 0, 0.05], 1.15, 90, 80), scene_option=opt)
+        _labelled(r, r.render(), [
+            ("Hụt sàn trước trái", s("cliff_fl")), ("Hụt sàn trước phải", s("cliff_fr")),
+            ("Hụt sàn sau trái", s("cliff_bl")), ("Hụt sàn sau phải", s("cliff_br")),
+            ("Camera QR + đèn LED vòng", [0, 0, 0.03]),
+        ], "Gầm xe: 4 cảm biến hụt sàn ở 4 góc, camera QR ở tâm", "cam_bien_gam.png")
+    drawing()
+
+
+def drawing():
+    """Bản vẽ 2D (hình chiếu bằng + hình chiếu cạnh) với vùng nhìn của từng cảm biến, kích thước mm."""
+    import yaml
+    from matplotlib.patches import Circle, Polygon, Rectangle, Wedge
+    cfg = yaml.safe_load((ROOT / "config/robot.yaml").read_text(encoding="utf-8"))
+    ch, se, tr = cfg["chassis"], cfg["sensors"], cfg["tray"]
+    L, Wd = ch["length"], ch["width"]
+    BLUE, RED_, GREY = "#1F73D9", "#9E1218", "#555"
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(17, 8.5), dpi=100, gridspec_kw={"width_ratios": [1.15, 1]})
+    # --- hình chiếu bằng: ô lưới 0.8 m, thân, bánh, cảm biến, vùng nhìn ---
+    a1.add_patch(Rectangle((-0.4, -0.4), 0.8, 0.8, fc="#F4F4F5", ec="#BBB", ls="--"))
+    a1.text(-0.39, 0.37, "ô lưới 800 × 800", fontsize=10, color=GREY)
+    a1.add_patch(Wedge((L / 2 + 0.017, 0), 0.75, -22.5, 22.5, fc=BLUE, alpha=0.10, ec=BLUE))
+    a1.add_patch(Wedge((-L / 2 - 0.017, 0), 0.75, 157.5, 202.5, fc=BLUE, alpha=0.10, ec=BLUE))
+    a1.add_patch(Rectangle((-L / 2, -Wd / 2), L, Wd, fc="#D9D9DC", ec="#2A2A2E", lw=1.5))
+    a1.add_patch(Rectangle((-tr["size"] / 2, -tr["size"] / 2), tr["size"], tr["size"], fc="none", ec=GREY, ls=":", lw=1.2))
+    for sy in (1, -1):
+        a1.add_patch(Rectangle((-0.075, sy * 0.18 - 0.0175), 0.15, 0.035, fc="#222"))
+    a1.plot([-0.26, 0.26], [-0.24, -0.24], color=RED_, lw=3)
+    a1.text(0, -0.265, "bản lề khay – phía đổ hàng (phải)", ha="center", va="top", fontsize=10, color=RED_)
+    for sx in (1, -1):
+        a1.add_patch(Rectangle((sx * (L / 2 + 0.008) - 0.008, -0.03), 0.016, 0.06, fc=BLUE))
+        for sy in (1, -1):
+            a1.add_patch(Rectangle((sx * se["cliff_x"] - 0.012, sy * se["cliff_y"] - 0.01), 0.024, 0.02, fc=BLUE))
+        a1.add_patch(Rectangle((sx * se["parcel_x"] - 0.012, 0.236), 0.024, 0.008, fc=BLUE))
+    a1.add_patch(Circle((0, 0), 0.022, fc=BLUE))
+    a1.add_patch(Rectangle((-0.03, -0.03), 0.06, 0.06, fc="none", ec=BLUE, ls="--"))   # vùng camera nhìn
+    for xy, t, ha in (((0.42, 0.2), "ToF trước\n45° × 45°, đến 1.2 m", "left"),
+                      ((-0.42, 0.2), "ToF sau\n(lùi ra khỏi máng, dock)", "right"),
+                      ((0.03, 0.05), "Camera QR (tâm)", "left"),
+                      ((0.27, -0.2), "Hụt sàn ×4\n(215, ±190)", "left"),
+                      ((0.0, 0.30), "Có kiện ×2 trên gờ trái, chiếu sang phải", "center")):
+        a1.text(*xy, t, ha=ha, fontsize=10.5, color=BLUE, weight="bold")
+    a1.annotate("", (-L / 2, -0.33), (L / 2, -0.33), arrowprops=dict(arrowstyle="<->", color=GREY))
+    a1.text(0, -0.345, "500", ha="center", va="top", color=GREY)
+    a1.annotate("", (-0.30, -Wd / 2), (-0.30, Wd / 2), arrowprops=dict(arrowstyle="<->", color=GREY))
+    a1.text(-0.305, -0.06, "440", ha="right", va="center", color=GREY)
+    a1.arrow(-0.05, -0.12, 0.1, 0, width=0.004, color="#2A2A2E")
+    a1.text(0.0, -0.105, "chiều tiến (x)", ha="center", fontsize=9)
+    a1.set_xlim(-0.8, 0.8)
+    a1.set_ylim(-0.45, 0.45)
+    a1.set_aspect("equal")
+    a1.set_title("Hình chiếu bằng", fontsize=15, weight="bold")
+    a1.axis("off")
+    # --- hình chiếu cạnh (nhìn từ bên phải): độ cao lắp, tia ToF chúc 5°, tia hụt sàn ---
+    a2.axhline(0, color="#888", lw=2)
+    a2.add_patch(Rectangle((0.4, -0.05), 0.4, 0.05, fc="white", ec="#888", hatch="//"))
+    a2.text(0.6, -0.07, "lỗ thả / mép sàn", ha="center", va="top", fontsize=10, color=GREY)
+    a2.add_patch(Rectangle((-L / 2, ch["bottom"]), L, ch["top"] - ch["bottom"], fc="#D9D9DC", ec="#2A2A2E", lw=1.5))
+    a2.add_patch(Rectangle((-tr["size"] / 2, 0.293), tr["size"], 0.015, fc="white", ec="#2A2A2E"))
+    a2.add_patch(Circle((0, 0.075), 0.075, fc="#222"))
+    for sx in (1, -1):
+        a2.add_patch(Rectangle((sx * (L / 2 + 0.008) - 0.012, 0.05), 0.024, 0.07, fc=RED_))
+        x0 = sx * (L / 2 + 0.017)
+        a2.add_patch(Rectangle((x0 - 0.008, se["tof_z"] - 0.012), 0.016, 0.024, fc=BLUE))
+        a2.add_patch(Polygon([(x0, se["tof_z"]), (x0 + sx * 0.55, se["tof_z"] + 0.55 * math.tan(math.radians(17.5))),
+                              (x0 + sx * se["tof_z"] / math.tan(math.radians(27.5)), 0)], fc=BLUE, alpha=0.12, ec=BLUE))
+        a2.plot([sx * se["cliff_x"]] * 2, [ch["bottom"], 0], color=BLUE, lw=2)
+        a2.add_patch(Rectangle((sx * se["cliff_x"] - 0.012, ch["bottom"] - 0.008), 0.024, 0.008, fc=BLUE))
+    a2.annotate("", (0.62, 0), (0.62, se["tof_z"]), arrowprops=dict(arrowstyle="<->", color=GREY))
+    a2.text(0.63, se["tof_z"] / 2, f"{se['tof_z'] * 1000:.0f}", va="center", color=GREY)
+    a2.annotate("", (-0.62, 0), (-0.62, 0.308), arrowprops=dict(arrowstyle="<->", color=GREY))
+    a2.text(-0.63, 0.15, "308", ha="right", va="center", color=GREY)
+    a2.text(0.27, 0.27, "ToF chúc xuống 5°:\nthấy cả kiện rơi trên sàn", fontsize=10.5, color=BLUE, weight="bold")
+    a2.text(-0.05, -0.04, "tia hụt sàn: 26 mm khi có sàn", fontsize=10, color=BLUE, ha="center", va="top")
+    a2.set_xlim(-0.8, 0.85)
+    a2.set_ylim(-0.12, 0.45)
+    a2.set_aspect("equal")
+    a2.set_title("Hình chiếu cạnh (kích thước mm)", fontsize=15, weight="bold")
+    a2.axis("off")
+    fig.tight_layout()
+    fig.savefig(OUT / "bo_tri_cam_bien.png", bbox_inches="tight", pad_inches=0.2)
+    plt.close(fig)
 
 
 def view(xray):

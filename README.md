@@ -35,10 +35,12 @@ python3 tools/gen_world.py          # config/warehouse.yaml -> models/world/ware
 python3 tools/view_world.py         # mở cửa sổ xem kho
 MUJOCO_GL=glfw python3 tools/check_world.py   # thả kiện thử + chụp ảnh vào media/images/
 python3 tools/draw_map.py           # bản đồ 2D -> media/images/map_2d.png
+python3 tools/draw_map_detail.py    # bản đồ tổng thể + ảnh phóng to (cột lỗ, nhận hàng, khu sạc, 1 ô) -> media/images/map/
 python3 tools/gen_robot.py          # config/robot.yaml -> models/robot/robot.xml
-python3 tools/view_robot.py --view  # xem riêng 1 robot, thân trong suốt, khay tự lật
+python3 tools/view_robot.py --view  # xem riêng 1 robot, thân trong suốt, khay tự lật (không --view: xuất ảnh cấu tạo, bố trí cảm biến)
+MUJOCO_GL=glfw python3 tools/exploded_robot.py   # hình tách lớp các cụm lắp ráp -> media/images/robot/tach_lop.png
 python3 tools/test_fleet.py --view  # 40 AGV ở dock + R01 chạy 1 vòng: nhận hàng N01 -> đổ lỗ H109 -> về dock
-python3 tools/run_fleet.py --view   # cả đội 40 AGV làm việc liên tục (tự nhận việc, tự tránh nhau)
+python3 tools/run_fleet.py --view   # cả đội 40 AGV làm việc liên tục theo đơn hàng (thêm --rate 1000, --layout edges để so sánh)
 python3 tools/test_agv.py --view    # 1 AGV chạy xuống làn, lật khay đổ kiện vào bao
 ```
 
@@ -56,13 +58,17 @@ Chi tiết topic: `ros2_ws/src/sorting_bridge/README.md`.
 
 | Tầng | Cách làm |
 |---|---|
-| 1. Luật một chiều | trục chính 3 hàng trên chạy sang Đông, 3 hàng dưới sang Tây; mỗi cột 1 làn vào, 1 làn ra, 2 làn sát lỗ chỉ để dừng đổ hàng; khu nhận hàng có hành lang ngang để ra, 2 dãy ngoài cùng (N01, N15) làm lối xuống; khu sạc 1 lối vào, 1 lối ra |
+| 1. Luật một chiều | trục chính 3 hàng trên chạy sang Đông, 3 hàng dưới sang Tây; mỗi cột 1 làn vào, 1 làn ra, 2 làn sát lỗ chỉ để dừng đổ hàng; khu nhận hàng: dãy đi lên / đi xuống xen kẽ (8 lên, 7 xuống), hành lang ngang ngay dưới ô nhận hàng; khu sạc 1 lối vào, 1 lối ra |
 | 2. Windowed Cooperative A* | A* trên (ô, hướng, thời điểm): chạy 1 ô (0.8 s), quay 90° (2 bước), lùi 1 ô (3 bước), đứng chờ; tránh chỗ robot khác đã giữ trong 15 bước tới |
-| 3. Thực thi an toàn | robot chỉ vào ô đã khoá được (khoá trước tối đa 3 ô); đồ thị ai-chờ-ai có vòng hoặc chờ > 8 s thì 1 robot lập lại kế hoạch né ô đang bị giữ |
-| Giao việc | 13 dãy nhận hàng x 2 chỗ (ô nhận hàng + 1 chỗ chờ); dãy còn chỗ -> robot rảnh gần nhất; nhận kiện -> lỗ ngẫu nhiên -> nhận việc mới, hết việc về dock |
+| 3. Thực thi an toàn | robot chỉ vào ô đã khoá được (khoá trước tối đa 3 ô); không khoá ô lối vào một ô cụt (ô cạnh lỗ, ô nhận hàng, ô sạc) khi robot khác còn trong ô cụt đó; đồ thị ai-chờ-ai có vòng hoặc chờ > 8 s thì 1 robot lập lại kế hoạch né ô đang bị giữ |
+| Đơn hàng (sim/orders.py) | mỗi kiện có sẵn lỗ đích; kiện về 15 băng không đều, có băng ngừng 40–120 s; robot nhận kiện là biết ô cần tới |
+| Giao việc | chỉ gọi robot tới dãy đang có kiện; số robot mỗi dãy <= số kiện và <= số chỗ (2 với dãy đi lên, 1 với dãy đi xuống); dãy có đơn chờ lâu nhất trước, robot rảnh gần nhất; dãy hết đơn thì thả robot đang chờ; ô cạnh lỗ chỉ giữ trong lúc đổ (6.4 s) |
+| Băng tải (sim/conveyor.py, sim/station.py) | cảm biến đầu băng: chỉ đưa kiện lên khi 0.8 m đầu băng trống; băng tích luỹ theo vùng: kiện chỉ chạy khi kiện trước cách >= 0.75 m, kiện đầu chỉ xuống máng khi máng trống; băng chờ 1.5 s sau khi cửa máng đóng |
 
-Hiện trạng: chạy liên tục không va chạm (khoảng cách tâm 2 robot nhỏ nhất 0.75 m), năng suất mới 200–585 kiện/giờ
-(còn tắc nghẽn ở làn ra và một số kiện đổ trượt khỏi bao) — đang tinh chỉnh.
+Hiện trạng (8 phút mô phỏng, 1 800 đơn/giờ): không va chạm (khoảng cách tâm nhỏ nhất 0.74 m), 760–800 kiện/giờ, gần như
+mọi chuyến đổ đều vào đúng bao (robot dừng lệch 10 cm về phía lỗ rồi mới lật khay; biết có kiện nhờ 2 cảm biến trên gờ khay).
+Chưa theo kịp lượng đơn: đơn chờ trung bình ~2 phút mới được nhận. Bản cũ (chỉ 2 dãy mép là lối ra, giao việc theo chỗ trống,
+lỗ ngẫu nhiên) đạt 200 kiện/giờ.
 
 ## Kho hiện tại
 
@@ -104,4 +110,6 @@ Muốn đổi kích thước kho thì sửa `config/warehouse.yaml` rồi chạy
 - [x] 1 vòng giao hàng trọn vẹn: dock -> nhận hàng (lùi ra khỏi gầm máng) -> đổ đúng bao -> về dock
 - [x] Cầu nối ROS 2 → RViz: /map, mô hình kho, TF 50 robot, kiện + cửa máng, lệnh goal_cell (tìm đường BFS)
 - [x] Điều phối đội: luật một chiều + Windowed Cooperative A* + khoá ô, gỡ kẹt + giao việc, cấp kiện liên tục
-- [ ] Tăng năng suất (giảm tắc ở làn ra, kiện đổ trượt khỏi bao), đưa điều phối vào cầu nối ROS 2
+- [x] Đơn hàng có địa chỉ đích, giao việc theo đơn, luật khu nhận hàng xen kẽ, băng tải tích luỹ: 200 -> 760–800 kiện/giờ
+- [x] Bố trí 18 cảm biến trên robot (config/robot.yaml mục sensors), ảnh cấu tạo, hình tách lớp, báo cáo (docs/)
+- [ ] Tăng năng suất lên ~1 800 kiện/giờ, đưa điều phối vào cầu nối ROS 2
