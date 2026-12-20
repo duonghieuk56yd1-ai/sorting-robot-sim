@@ -18,7 +18,7 @@ sorting-robot-sim/
 │   └── assets/        texture, mesh
 ├── maps/              bản đồ lưới cho bộ điều phối (SINH TỰ ĐỘNG)
 ├── tools/             script sinh, xem, kiểm tra
-├── sim/               lõi mô phỏng dùng chung: lưới + tìm đường, dựng cảnh, băng tải, robot giả, trạm nhận hàng
+├── sim/               lõi mô phỏng dùng chung: lưới + tìm đường, dựng cảnh, băng tải, robot giả, trạm nhận hàng, đọc mã QR (qr.py)
 ├── controller/        agv.py: điều khiển 1 AGV (quay tại chỗ, chạy thẳng bám hướng, lật khay)
 ├── ros2_ws/src/
 │   └── sorting_bridge/  gói ROS 2: chạy mô phỏng, phát /map, marker kho, TF robot lên RViz; nhận goal_cell
@@ -39,6 +39,7 @@ python3 tools/draw_map_detail.py    # bản đồ tổng thể + ảnh phóng to
 python3 tools/gen_robot.py          # config/robot.yaml -> models/robot/robot.xml
 python3 tools/view_robot.py --view  # xem riêng 1 robot, thân trong suốt, khay tự lật (không --view: xuất ảnh cấu tạo, bố trí cảm biến)
 MUJOCO_GL=glfw python3 tools/exploded_robot.py   # hình tách lớp các cụm lắp ráp -> media/images/robot/tach_lop.png
+MUJOCO_GL=glfw python3 tools/check_qr_cam.py     # camera QR dưới gầm đọc mã ở nhiều vị trí / hướng -> media/images/robot/qr_cam.png
 python3 tools/test_fleet.py --view  # 40 AGV ở dock + R01 chạy 1 vòng: nhận hàng N01 -> đổ lỗ H109 -> về dock
 python3 tools/run_fleet.py --view   # cả đội 40 AGV làm việc liên tục theo đơn hàng (thêm --rate 1000, --layout edges để so sánh)
 python3 tools/test_agv.py --view    # 1 AGV chạy xuống làn, lật khay đổ kiện vào bao

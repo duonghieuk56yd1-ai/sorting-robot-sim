@@ -41,21 +41,26 @@ def parts(cfg):
     def cyl(g, rad, a, b, rgba):
         P.append((g, G.mjGEOM_CYLINDER, [rad, 0, 0], None, rgba, (*a, *b)))
 
-    # --- gầm: bi đỡ, cảm biến hụt sàn, camera QR + đèn vòng
+    # --- gầm: bi đỡ, cảm biến hụt sàn (camera QR nằm trong hốc ở tấm đáy, cụm "day")
     for sx in (1, -1):
         P.append(("gam", G.mjGEOM_SPHERE, [cs["radius"], 0, 0], [sx * cs["x"], 0, cs["radius"]], STEEL, None))
         box("gam", [.025, .025, .006], [sx * cs["x"], 0, zb - .008], STEEL)
         for sy in (1, -1):
             box("gam", [.012, .01, .004], [sx * se["cliff_x"], sy * se["cliff_y"], zb - .006], BLUE)
-    cyl("gam", .045, [0, 0, zb - .004], [0, 0, zb - .001], [.95, .93, .75, 1])
-    cyl("gam", .022, [0, 0, zb - .008], [0, 0, zb - .004], BLUE)
     # --- bánh: kéo ra hai bên (cụm "day" nhưng dịch ngang)
     for sy in (1, -1):
         y = sy * (tw + .16)
         cyl("banh", r, [0, y - wh["width"] / 2, r], [0, y + wh["width"] / 2, r], DARK)
         cyl("banh", r * .55, [0, y - wh["width"] / 2 - .002, r], [0, y + wh["width"] / 2 + .002, r], RED)
     # --- tấm đáy + các khối nặng đặt thấp: pin, driver, máy nén, bình khí, xi lanh, IMU
-    box("day", [L / 2, Wd / 2, .004], [0, 0, zb + .004], [.78, .79, .81, 1])
+    zq, hw = se["qr_cam_z"], se["qr_well"] / 2           # tấm đáy khoét lỗ vuông ở tâm cho camera QR nhìn xuống
+    for sx in (1, -1):
+        box("day", [(L / 2 - hw) / 2, Wd / 2, .004], [sx * (L / 2 + hw) / 2, 0, zb + .004], [.78, .79, .81, 1])
+        box("day", [hw, (Wd / 2 - hw) / 2, .004], [0, sx * (Wd / 2 + hw) / 2, zb + .004], [.78, .79, .81, 1])
+    cyl("day", hw - .012, [0, 0, zq + .005], [0, 0, zq + .008], [.95, .93, .75, 1])   # đèn LED vòng
+    cyl("day", .014, [0, 0, zq], [0, 0, zq + .006], BLUE)                             # camera QR
+    for sx in (1, -1):                                   # giá đỡ camera
+        cyl("day", .003, [sx * (hw - .01), 0, zb + .008], [sx * (hw - .01), 0, zq + .008], STEEL)
     for sx in (1, -1):                                   # gối động cơ 2 bên
         box("day", [.03, .02, .03], [0, sx * (tw - .045), zb + .038], STEEL)
     box("day", [.09, .065, .035], [.15, .08, zb + .043], [.20, .30, .55, 1])          # pin LiFePO4
@@ -63,8 +68,8 @@ def parts(cfg):
     box("day", [.05, .04, .04], [-.15, -.13, zb + .048], [.35, .36, .40, 1])          # máy nén
     cyl("day", .032, [-.21, .12, .10], [-.05, .12, .10], [.55, .57, .6, 1])           # bình khí
     box("day", [.008, .012, .012], [-.04, .12, .10], BLUE)                           # cảm biến áp
-    box("day", [.02, .015, .006], [0, 0, zb + .03], BLUE)                            # IMU
-    a, b = [0, cy["base"][1], cy["base"][2]], [0, -.08, .275]       # chốt đáy -> chốt đầu cần (khay nằm ngang)
+    box("day", [.02, .015, .006], [0, 0, zq + .032], BLUE)                           # IMU (trên hốc camera)
+    a, b = list(cy["base"]), [cy["base"][0], -.08, .275]       # chốt đáy -> chốt đầu cần (khay nằm ngang)
     cyl("day", cy["bore"] / 2 + .006, a, [a[0], a[1] + (b[1] - a[1]) * .7, a[2] + (b[2] - a[2]) * .7], [.70, .72, .75, 1])
     cyl("day", .006, [a[0], a[1] + (b[1] - a[1]) * .7, a[2] + (b[2] - a[2]) * .7], b, [.88, .89, .9, 1])
     for sx in (1, -1):                                   # cản va + ToF + tiếp điểm sạc
@@ -93,8 +98,9 @@ def parts(cfg):
     box("vo", [.006, Wd / 2, hz], [-L / 2 + .006, 0, zc], CHAR)
     box("vo", [L / 2, .1, .004], [0, .12, zt], [.24, .24, .27, 1])
     box("vo", [L / 2, .05, .004], [0, -.17, zt], [.24, .24, .27, 1])
-    box("vo", [.14, .07, .004], [.18, -.05, zt], [.24, .24, .27, 1])
-    box("vo", [.14, .07, .004], [-.18, -.05, zt], [.24, .24, .27, 1])
+    hx = cy["base"][0]                                   # lỗ nắp 80 x 140 mm ngay trên xi lanh
+    box("vo", [(L / 2 - hx - .04) / 2, .07, .004], [(L / 2 + hx + .04) / 2, -.05, zt], [.24, .24, .27, 1])
+    box("vo", [(L / 2 + hx - .04) / 2, .07, .004], [(-L / 2 + hx - .04) / 2, -.05, zt], [.24, .24, .27, 1])
     for sy in (1, -1):
         box("vo", [L / 2 - .06, .003, .008], [0, sy * (Wd / 2 + .002), zt - .03], [.2, .9, .4, 1])
     cyl("vo", .022, [-L / 2, -.14, .165], [-L / 2 - .01, -.14, .165], [.95, .78, .1, 1])
@@ -179,12 +185,13 @@ def main():
         ("Nút dừng khẩn (mặt sau)", [-.28, -.14, z("vo", .165)]),
         ("Tầng mạch: Raspberry Pi 5, STM32, hạ áp, van khí", [.08, .06, z("mach", .16)]),
         ("Pin LiFePO4 24 V 10 Ah", [.15, .08, z("day", .08)]),
-        ("Xi lanh khí nén Ø25", [0, -.06, z("day", .17)]),
+        ("Xi lanh khí nén Ø25", [cfg["cylinder"]["base"][0], -.06, z("day", .17)]),
+        ("Camera QR + đèn LED vòng, nhìn xuống qua lỗ tấm đáy", [0, 0, z("day", cfg["sensors"]["qr_cam_z"])]),
         ("Bình khí 0.5 l + máy nén", [-.15, .12, z("day", .1)]),
         ("Cản va + ToF trước / sau", [.26, 0, z("day", .1)]),
         ("Tấm đáy + driver động cơ", [.15, -.11, z("day", .06)]),
         ("Bánh chủ động Ø150 (động cơ BLDC liền bánh)", [0, -(cfg["wheels"]["track"] / 2 + .16), .075]),
-        ("Bi đỡ, 4 cảm biến hụt sàn, camera QR", [cfg["casters"]["x"], 0, z("gam", .02)]),
+        ("Bi đỡ, 4 cảm biến hụt sàn", [cfg["casters"]["x"], 0, z("gam", .02)]),
     ]
     with mujoco.Renderer(m, H, W) as r:
         r.update_scene(d, camera([0, 0, .47], 3.1, 135, -36))

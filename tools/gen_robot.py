@@ -2,7 +2,7 @@
 """Sinh models/robot/robot.xml (AGV phân loại) từ config/robot.yaml.
 
 Cấu tạo:
-  thân (gốc, freejoint)
+  thân (gốc, freejoint)       khung có hốc vuông ở tâm: camera QR nằm trong hốc, nhìn xuống sàn qua lỗ ở tấm đáy
    ├─ bánh trái / phải       hinge trục y, actuator vận tốc   -> dẫn động vi sai, quay tại chỗ
    ├─ 2 bi đỡ trước / sau     cầu không ma sát
    ├─ khay                    hinge trục x ở MÉP PHẢI           -> chỉ lật sang phải
@@ -45,8 +45,8 @@ def build(cfg):
     # bản lề ở mép phải khay; khay nằm về phía trái của trục bản lề
     yh = -s / 2 + tr["hinge_inset"]
     # xi lanh: chốt đáy P0 trên khung, chốt đầu cần A dưới khay (khung khay, gốc ở trục bản lề)
-    p0 = (0.0, cy["base"][1], cy["base"][2])
-    anchor_local = (0.0, cy["anchor_from_hinge"], plate_z - t / 2 - 0.015)
+    p0 = tuple(cy["base"])
+    anchor_local = (cy["base"][0], cy["anchor_from_hinge"], plate_z - t / 2 - 0.015)
 
     def anchor_world(theta):
         y_, z_ = anchor_local[1], anchor_local[2]
@@ -65,6 +65,24 @@ def build(cfg):
     area = math.pi * (cy["bore"] / 2) ** 2
 
     ts = tr["mass"]
+
+    # Khung: phần trên đặc (từ nóc hốc tới nóc thân) + 4 khối bao quanh hốc camera ở phần dưới.
+    # Khối lượng chia theo thể tích, tổng vẫn bằng chassis.mass.
+    zb, zt = ch["bottom"], ch["top"]
+    zq, w = se["qr_cam_z"], se["qr_well"]
+    zw = zq + 0.02                                     # nóc hốc: trên thấu kính 2 cm (chỗ cho thân camera, đèn)
+    assert zb + 0.03 < zq < zt - 0.05 and w < min(L, W) - 0.1, "hốc camera không vừa thân"
+    blocks = [("chassis", (0, 0, (zw + zt) / 2), (L / 2, W / 2, (zt - zw) / 2))]
+    hb, hw = (zw - zb) / 2, (zw + zb) / 2
+    for n, sx in (("chassis_f", 1), ("chassis_b", -1)):  # trước / sau hốc: hết bề rộng thân
+        blocks.append((n, (sx * (L / 2 + w / 2) / 2, 0, hw), ((L / 2 - w / 2) / 2, W / 2, hb)))
+    for n, sy in (("chassis_l", 1), ("chassis_r", -1)):  # trái / phải hốc: dài bằng cạnh hốc
+        blocks.append((n, (0, sy * (W / 2 + w / 2) / 2, hw), (w / 2, (W / 2 - w / 2) / 2, hb)))
+    vol = sum(h[0] * h[1] * h[2] for _, _, h in blocks)
+    chassis = "".join(
+        f'      <geom name="{n}" type="box" pos="{f(*p)}" size="{f(*h)}" rgba="{CHARCOAL}" '
+        f'mass="{ch["mass"] * h[0] * h[1] * h[2] / vol:.4g}"/>\n' for n, p, h in blocks)
+    chassis = "      <!-- thân: khung (có hốc camera ở tâm) + nắp + cản va đỏ trước/sau + dải đèn trạng thái -->\n" + chassis
     xml = f"""<!-- SINH TỰ ĐỘNG bởi tools/gen_robot.py từ config/robot.yaml. Đừng sửa tay. -->
 <mujoco model="agv">
   <compiler angle="degree"/>
@@ -76,9 +94,7 @@ def build(cfg):
   <worldbody>
     <body name="agv" pos="0 0 0">
       <freejoint name="root"/>
-      <!-- thân: khung + nắp + cản va đỏ trước/sau + dải đèn trạng thái -->
-      <geom name="chassis" type="box" pos="0 0 {zc:.4g}" size="{f(L / 2, W / 2, hz)}" rgba="{CHARCOAL}" mass="{ch['mass']}"/>
-      <geom class="visual" type="box" pos="0 0 {ch['top'] + 0.004:.4g}" size="{f(L / 2 - 0.02, W / 2 - 0.02, 0.004)}" rgba="0.24 0.24 0.27 1"/>
+{chassis}      <geom class="visual" type="box" pos="0 0 {ch['top'] + 0.004:.4g}" size="{f(L / 2 - 0.02, W / 2 - 0.02, 0.004)}" rgba="0.24 0.24 0.27 1"/>
       <geom class="visual" type="box" pos="{L / 2 + 0.008:.4g} 0 {ch['bottom'] + 0.05:.4g}" size="{f(0.012, W / 2 - 0.01, 0.035)}" rgba="{RED}"/>
       <geom class="visual" type="box" pos="{-L / 2 - 0.008:.4g} 0 {ch['bottom'] + 0.05:.4g}" size="{f(0.012, W / 2 - 0.01, 0.035)}" rgba="{RED}"/>
       <geom class="visual" type="box" pos="0 {W / 2 + 0.002:.4g} {ch['top'] - 0.03:.4g}" size="{f(L / 2 - 0.06, 0.003, 0.008)}" rgba="0.2 0.9 0.4 1"/>
@@ -87,12 +103,15 @@ def build(cfg):
       <geom name="caster_f" type="sphere" pos="{cs['x']} 0 {cs['radius']}" size="{cs['radius']}" condim="1" priority="1" rgba="{STEEL}" mass="0.1"/>
       <geom name="caster_b" type="sphere" pos="{-cs['x']} 0 {cs['radius']}" size="{cs['radius']}" condim="1" priority="1" rgba="{STEEL}" mass="0.1"/>
       <!-- cảm biến (màu xanh dương cho dễ nhận); vị trí và lý do bố trí: config/robot.yaml mục sensors -->
-      <!-- camera đọc QR ở tâm gầm, giữa 2 bánh, có đèn LED vòng; IMU ở tâm thân, trên trục bánh -->
-      <geom class="visual" type="cylinder" pos="0 0 {ch['bottom'] - 0.001:.4g}" size="0.045 0.002" rgba="0.95 0.93 0.75 1"/>
-      <geom class="visual" type="cylinder" pos="0 0 {ch['bottom'] - 0.004:.4g}" size="0.022 0.003" rgba="{SENSOR}"/>
-      <geom class="visual" type="box" pos="0 0 {ch['bottom'] + 0.03:.4g}" size="0.02 0.015 0.006" rgba="{SENSOR}"/>
-      <site name="imu" pos="0 0 {ch['bottom'] + 0.03:.4g}" size="0.01"/>
-      <camera name="qr_cam" pos="0 0 {ch['bottom'] - 0.005:.4g}" xyaxes="1 0 0 0 1 0" fovy="70"/>
+      <!-- camera đọc QR ở tâm quay, trong hốc giữa thân, nhìn xuống qua lỗ tấm đáy; đèn LED vòng quanh thấu kính.
+           Camera MuJoCo nhìn theo -z của nó: xyaxes "1 0 0 0 1 0" -> nhìn thẳng xuống, mép trên ảnh = bên trái robot -->
+      <geom class="visual" type="cylinder" pos="0 0 {zq + 0.006:.4g}" size="{w / 2 - 0.012:.4g} 0.002" rgba="0.95 0.93 0.75 1"/>
+      <geom class="visual" type="cylinder" pos="0 0 {zq + 0.003:.4g}" size="0.014 0.003" rgba="{SENSOR}"/>
+      <geom class="visual" type="box" pos="0 0 {zq + 0.012:.4g}" size="0.02 0.02 0.004" rgba="{SENSOR}"/>
+      <camera name="qr_cam" pos="0 0 {zq:.4g}" xyaxes="1 0 0 0 1 0" fovy="{se['qr_fov_deg']}"/>
+      <!-- IMU trên trục quay, ngay trên hốc camera -->
+      <geom class="visual" type="box" pos="0 0 {zw + 0.012:.4g}" size="0.02 0.015 0.006" rgba="{SENSOR}"/>
+      <site name="imu" pos="0 0 {zw + 0.012:.4g}" size="0.01"/>
 """
     # ToF nhiều vùng trước / sau (robot chạy lùi ra khỏi gầm máng và dock), đặt trên cản va, chúc xuống 5°
     for name, sx in (("tof_f", 1), ("tof_b", -1)):
@@ -186,7 +205,7 @@ def build(cfg):
   </sensor>
 </mujoco>
 """
-    info = {"cyl_length": length, "cyl_angle_deg": alpha, "tray_top": pz + plate_z + t / 2, "stroke": stroke,
+    info = {"qr_view": 2 * zq * math.tan(math.radians(se["qr_fov_deg"] / 2)), "cyl_length": length, "cyl_angle_deg": alpha, "tray_top": pz + plate_z + t / 2, "stroke": stroke,
             "force": area * cy["pressure"]}
     return xml, info
 
@@ -197,7 +216,8 @@ def main():
     out = ROOT / "models/robot/robot.xml"
     out.write_text(xml, encoding="utf-8")
     print(f"{out}: xi lanh khí nén dài {info['cyl_length']:.3f} m khi rút, hành trình {info['stroke'] * 1000:.0f} mm, "
-          f"lực đẩy {info['force']:.0f} N ở {cfg['cylinder']['pressure'] / 1e5:g} bar; mặt khay cao {info['tray_top']:.3f} m")
+          f"lực đẩy {info['force']:.0f} N ở {cfg['cylinder']['pressure'] / 1e5:g} bar; mặt khay cao {info['tray_top']:.3f} m; "
+          f"camera QR nhìn được {info['qr_view'] * 1000:.0f} mm trên sàn")
 
 
 if __name__ == "__main__":

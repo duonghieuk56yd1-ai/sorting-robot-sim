@@ -39,7 +39,8 @@ def build(xray):
     if xray:                                            # thân + nắp trong suốt để thấy xi lanh, bánh
         body = m.body("agv").id
         for g in range(m.ngeom):
-            if m.geom_bodyid[g] == body and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX and m.geom_size[g][0] > 0.2:
+            if m.geom_bodyid[g] == body and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX and (
+                    m.geom(g).name.startswith("chassis") or m.geom_size[g][0] > 0.2):   # khung (5 khối) + nắp
                 m.geom_rgba[g][3] = 0.22
         m.geom_rgba[m.geom("tray").id][3] = 0.45                # khay mờ để thấy xi lanh khi nhìn từ trên
     return m, mujoco.MjData(m)
@@ -169,7 +170,7 @@ def export():
                                     ("Bánh chủ động phải", b2("wheel_r"), 0.04, 0.82, "left"),
                                     ("Bi đỡ trước", g2("caster_f"), 0.97, 0.35, "right"),
                                     ("Bi đỡ sau", g2("caster_b"), 0.04, 0.5, "left"),
-                                    ("Camera đọc mã QR trên sàn", [0, 0, 0.03], 0.97, 0.65, "right")):
+                                    ("Camera QR trong hốc ở tâm, nhìn xuống sàn", [0, 0, 0.04], 0.97, 0.65, "right")):
             u, v = project(r2, p)
             _label(ax, name, u, v, tx, ty, ha)
         ax.text(0.5 * W, 0.05 * H, "Gầm xe (nhìn từ dưới lên)", ha="center", fontsize=17, weight="bold", color="#2A2A2E")
@@ -214,7 +215,7 @@ def export_sensors():
             ("Công tắc khay hạ hết", [0.0, 0.18, 0.27]),
             ("2 công tắc từ trên xi lanh (rút hết / đẩy hết)", d.geom_xpos[reed[1]].copy()),
             ("Cảm biến áp suất bình khí", [-0.04, 0.12, 0.10]),
-            ("IMU ở tâm thân, trên trục bánh", s("imu")),
+            ("IMU trên trục quay, ngay trên hốc camera", s("imu")),
             ("Cản va có công tắc hành trình", [0.258, 0.12, 0.085]),
             ("Encoder trong động cơ bánh", d.xpos[m.body("wheel_r").id].copy()),
         ], "Bố trí cảm biến – nhìn từ phía trước bên phải (cảm biến màu xanh dương)", "cam_bien_truoc.png")
@@ -232,7 +233,7 @@ def export_sensors():
         _labelled(r, r.render(), [
             ("Hụt sàn trước trái", s("cliff_fl")), ("Hụt sàn trước phải", s("cliff_fr")),
             ("Hụt sàn sau trái", s("cliff_bl")), ("Hụt sàn sau phải", s("cliff_br")),
-            ("Camera QR + đèn LED vòng", [0, 0, 0.03]),
+            ("Camera QR + đèn LED vòng (trong hốc, cao 115 mm)", [0, 0, 0.04]),
         ], "Gầm xe: 4 cảm biến hụt sàn ở 4 góc, camera QR ở tâm", "cam_bien_gam.png")
     drawing()
 
@@ -263,10 +264,14 @@ def drawing():
             a1.add_patch(Rectangle((sx * se["cliff_x"] - 0.012, sy * se["cliff_y"] - 0.01), 0.024, 0.02, fc=BLUE))
         a1.add_patch(Rectangle((sx * se["parcel_x"] - 0.012, 0.236), 0.024, 0.008, fc=BLUE))
     a1.add_patch(Circle((0, 0), 0.022, fc=BLUE))
-    a1.add_patch(Rectangle((-0.03, -0.03), 0.06, 0.06, fc="none", ec=BLUE, ls="--"))   # vùng camera nhìn
+    qv = se["qr_cam_z"] * math.tan(math.radians(se["qr_fov_deg"] / 2))              # nửa vùng camera nhìn trên sàn
+    a1.add_patch(Rectangle((-qv, -qv), 2 * qv, 2 * qv, fc=BLUE, alpha=0.10, ec=BLUE, ls="--"))   # vùng camera nhìn
+    a1.add_patch(Rectangle((-se["qr_well"] / 2, -se["qr_well"] / 2), se["qr_well"], se["qr_well"], fc="none",
+                           ec="#2A2A2E", lw=1))                                          # hốc camera
+    a1.add_patch(Rectangle((-0.05, -0.05), 0.1, 0.1, fc="none", ec="#2A2A2E", ls=":", lw=1))   # mã QR 100 mm
     for xy, t, ha in (((0.42, 0.2), "ToF trước\n45° × 45°, đến 1.2 m", "left"),
                       ((-0.42, 0.2), "ToF sau\n(lùi ra khỏi máng, dock)", "right"),
-                      ((0.03, 0.05), "Camera QR (tâm)", "left"),
+                      ((0.03, 0.09), f"Camera QR trong hốc: thấy {2 * qv * 1000:.0f} × {2 * qv * 1000:.0f}", "left"),
                       ((0.27, -0.2), "Hụt sàn ×4\n(215, ±190)", "left"),
                       ((0.0, 0.30), "Có kiện ×2 trên gờ trái, chiếu sang phải", "center")):
         a1.text(*xy, t, ha=ha, fontsize=10.5, color=BLUE, weight="bold")
@@ -296,6 +301,13 @@ def drawing():
                               (x0 + sx * se["tof_z"] / math.tan(math.radians(27.5)), 0)], fc=BLUE, alpha=0.12, ec=BLUE))
         a2.plot([sx * se["cliff_x"]] * 2, [ch["bottom"], 0], color=BLUE, lw=2)
         a2.add_patch(Rectangle((sx * se["cliff_x"] - 0.012, ch["bottom"] - 0.008), 0.024, 0.008, fc=BLUE))
+    # camera QR trong hốc ở tâm, nhìn xuống: hình nón nhìn chạm sàn rộng 2 * qv
+    zq, hw = se["qr_cam_z"], se["qr_well"] / 2
+    a2.add_patch(Rectangle((-hw, ch["bottom"]), 2 * hw, zq + 0.02 - ch["bottom"], fc="white", ec="#2A2A2E", lw=1))
+    a2.add_patch(Polygon([(0, zq), (qv, 0), (-qv, 0)], fc=BLUE, alpha=0.15, ec=BLUE))
+    a2.add_patch(Rectangle((-0.014, zq), 0.028, 0.016, fc=BLUE))
+    a2.text(0.0, zq + 0.07, f"camera QR cao {zq * 1000:.0f}:\nthấy {2 * qv * 1000:.0f} mm trên sàn", fontsize=10,
+            color=BLUE, weight="bold", ha="center")
     a2.annotate("", (0.62, 0), (0.62, se["tof_z"]), arrowprops=dict(arrowstyle="<->", color=GREY))
     a2.text(0.63, se["tof_z"] / 2, f"{se['tof_z'] * 1000:.0f}", va="center", color=GREY)
     a2.annotate("", (-0.62, 0), (-0.62, 0.308), arrowprops=dict(arrowstyle="<->", color=GREY))

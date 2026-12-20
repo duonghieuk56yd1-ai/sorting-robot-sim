@@ -32,7 +32,7 @@ tray:                   # khay phẳng, bản lề dọc thân (trục x) ở M�
   mass: 2.5
 
 cylinder:               # 1 xi lanh khí nén tác động đơn dưới khay: cấp khí -> đẩy mép trái lên; xả khí -> khay tự hạ
-  base: [0.0, -0.04, 0.05]   # chốt đáy trên khung (y, z; x = 0)
+  base: [0.12, -0.04, 0.05]  # chốt đáy trên khung (x, y, z). x = 0.12: lệch lên trước, chừa tâm thân cho hốc camera QR
   anchor_from_hinge: 0.16    # chốt đầu cần dưới khay, cách trục bản lề
   bore: 0.025           # đường kính piston Ø25 mm
   pressure: 600000      # áp khí cấp 6 bar (Pa)
@@ -44,3 +44,10 @@ sensors:                # bố trí cảm biến (toạ độ m, gốc ở tâm 
   cliff_x: 0.215        # cảm biến hụt sàn ở 4 góc gầm (trước / sau bánh và bi đỡ)
   cliff_y: 0.19
   parcel_x: 0.13        # 2 cảm biến có kiện trên gờ trái khay, cách giữa khay +-0.13 m
+  # Camera đọc QR nhìn thẳng xuống, ở tâm quay. Gầm chỉ cao 35 mm: đặt camera sát gầm thì vùng nhìn
+  # chỉ rộng 2 x 0.03 x tan35° = 42 mm, không chứa nổi mã QR. Nên camera lùi lên trong một hốc vuông
+  # khoét ở tâm thân, nhìn xuống qua lỗ ở tấm đáy: cao 115 mm -> vùng nhìn 161 mm, chứa trọn mã 100 mm
+  # kể cả khi robot lệch tâm ô 3 cm.
+  qr_cam_z: 0.115       # thấu kính cao hơn sàn
+  qr_fov_deg: 70        # góc nhìn (ống kính OV9281 thường gặp)
+  qr_well: 0.13         # cạnh hốc vuông ở tâm thân (lỗ ở tấm đáy)

@@ -6,6 +6,7 @@
 - fleet.py     đội AGV thật: gắn robot.xml vào cảnh, bọc AgvController, route_to(ô)
 - robots.py    robot giả (mocap) chạy theo chuỗi ô
 - station.py   bộ điều khiển trạm nhận hàng: mở cửa máng khi có robot trống đứng ở ô nhận hàng
+- qr.py        đọc mã QR dưới sàn từ ảnh camera gầm: robot lệch tâm ô bao nhiêu, hướng bao nhiêu
 """
 import json
 from pathlib import Path

@@ -9,8 +9,12 @@
   <worldbody>
     <body name="agv" pos="0 0 0">
       <freejoint name="root"/>
-      <!-- thân: khung + nắp + cản va đỏ trước/sau + dải đèn trạng thái -->
-      <geom name="chassis" type="box" pos="0 0 0.1225" size="0.25 0.22 0.0875" rgba="0.17 0.17 0.19 1" mass="24.0"/>
+      <!-- thân: khung (có hốc camera ở tâm) + nắp + cản va đỏ trước/sau + dải đèn trạng thái -->
+      <geom name="chassis" type="box" pos="0 0 0.1725" size="0.25 0.22 0.0375" rgba="0.17 0.17 0.19 1" mass="10.76"/>
+      <geom name="chassis_f" type="box" pos="0.1575 0 0.085" size="0.0925 0.22 0.05" rgba="0.17 0.17 0.19 1" mass="5.307"/>
+      <geom name="chassis_b" type="box" pos="-0.1575 0 0.085" size="0.0925 0.22 0.05" rgba="0.17 0.17 0.19 1" mass="5.307"/>
+      <geom name="chassis_l" type="box" pos="0 0.1425 0.085" size="0.065 0.0775 0.05" rgba="0.17 0.17 0.19 1" mass="1.314"/>
+      <geom name="chassis_r" type="box" pos="0 -0.1425 0.085" size="0.065 0.0775 0.05" rgba="0.17 0.17 0.19 1" mass="1.314"/>
       <geom class="visual" type="box" pos="0 0 0.214" size="0.23 0.2 0.004" rgba="0.24 0.24 0.27 1"/>
       <geom class="visual" type="box" pos="0.258 0 0.085" size="0.012 0.21 0.035" rgba="0.62 0.07 0.09 1"/>
       <geom class="visual" type="box" pos="-0.258 0 0.085" size="0.012 0.21 0.035" rgba="0.62 0.07 0.09 1"/>
@@ -20,12 +24,15 @@
       <geom name="caster_f" type="sphere" pos="0.19 0 0.02" size="0.02" condim="1" priority="1" rgba="0.62 0.64 0.67 1" mass="0.1"/>
       <geom name="caster_b" type="sphere" pos="-0.19 0 0.02" size="0.02" condim="1" priority="1" rgba="0.62 0.64 0.67 1" mass="0.1"/>
       <!-- cảm biến (màu xanh dương cho dễ nhận); vị trí và lý do bố trí: config/robot.yaml mục sensors -->
-      <!-- camera đọc QR ở tâm gầm, giữa 2 bánh, có đèn LED vòng; IMU ở tâm thân, trên trục bánh -->
-      <geom class="visual" type="cylinder" pos="0 0 0.034" size="0.045 0.002" rgba="0.95 0.93 0.75 1"/>
-      <geom class="visual" type="cylinder" pos="0 0 0.031" size="0.022 0.003" rgba="0.12 0.45 0.85 1"/>
-      <geom class="visual" type="box" pos="0 0 0.065" size="0.02 0.015 0.006" rgba="0.12 0.45 0.85 1"/>
-      <site name="imu" pos="0 0 0.065" size="0.01"/>
-      <camera name="qr_cam" pos="0 0 0.03" xyaxes="1 0 0 0 1 0" fovy="70"/>
+      <!-- camera đọc QR ở tâm quay, trong hốc giữa thân, nhìn xuống qua lỗ tấm đáy; đèn LED vòng quanh thấu kính.
+           Camera MuJoCo nhìn theo -z của nó: xyaxes "1 0 0 0 1 0" -> nhìn thẳng xuống, mép trên ảnh = bên trái robot -->
+      <geom class="visual" type="cylinder" pos="0 0 0.121" size="0.053 0.002" rgba="0.95 0.93 0.75 1"/>
+      <geom class="visual" type="cylinder" pos="0 0 0.118" size="0.014 0.003" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" type="box" pos="0 0 0.127" size="0.02 0.02 0.004" rgba="0.12 0.45 0.85 1"/>
+      <camera name="qr_cam" pos="0 0 0.115" xyaxes="1 0 0 0 1 0" fovy="70"/>
+      <!-- IMU trên trục quay, ngay trên hốc camera -->
+      <geom class="visual" type="box" pos="0 0 0.147" size="0.02 0.015 0.006" rgba="0.12 0.45 0.85 1"/>
+      <site name="imu" pos="0 0 0.147" size="0.01"/>
       <geom class="visual" type="box" pos="0.258 0 0.14" size="0.008 0.03 0.012" rgba="0.12 0.45 0.85 1"/>
       <site name="tof_f" pos="0.267 0 0.14" zaxis="0.99619 0 -0.087156" size="0.008"/>
       <geom class="visual" type="box" pos="-0.258 0 0.14" size="0.008 0.03 0.012" rgba="0.12 0.45 0.85 1"/>
@@ -69,7 +76,7 @@
         <geom name="lip_f" type="box" pos="0.252 0.24 0.0525" size="0.008 0.26 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
         <geom name="lip_b" type="box" pos="-0.252 0.24 0.0525" size="0.008 0.26 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
         <geom name="lip_l" type="box" pos="0 0.492 0.0525" size="0.26 0.008 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
-        <geom class="visual" type="box" pos="0 0.16 0.0075" size="0.02 0.02 0.015" rgba="0.62 0.64 0.67 1"/>
+        <geom class="visual" type="box" pos="0.12 0.16 0.0075" size="0.02 0.02 0.015" rgba="0.62 0.64 0.67 1"/>
         <!-- 2 cảm biến có kiện: mặt trong gờ trái, chiếu ngang khay sang mép phải -->
         <geom class="visual" type="box" pos="0.13 0.484 0.0525" size="0.012 0.004 0.008" rgba="0.12 0.45 0.85 1"/>
         <site name="parcel_f" pos="0.13 0.479 0.0525" zaxis="0 -1 0" size="0.006"/>
@@ -77,7 +84,7 @@
         <site name="parcel_b" pos="-0.13 0.479 0.0525" zaxis="0 -1 0" size="0.006"/>
       </body>
       <!-- xi lanh khí nén: thân quay quanh chốt đáy, cần trượt ra; đầu cần nối khay (equality connect) -->
-      <body name="cyl_barrel" pos="0 -0.04 0.05" euler="9.972 0 0">
+      <body name="cyl_barrel" pos="0.12 -0.04 0.05" euler="9.972 0 0">
         <joint name="cyl_base" type="hinge" axis="1 0 0" range="-60 60"/>
         <geom class="visual" type="cylinder" fromto="0 0 0 0 0 0.201" size="0.0185" rgba="0.70 0.72 0.75 1" mass="0.5" density="1000"/>
         <geom class="visual" type="cylinder" fromto="0 0 0.181 0 0 0.201" size="0.0205" rgba="0.62 0.07 0.09 1"/>
