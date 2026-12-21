@@ -7,3 +7,6 @@ media/videos/*.mp4
 MUJOCO_LOG.TXT
 docs/bao_cao.docx
 docs/bao_cao_overleaf.zip
+*.FCBak
+cad/parts/_cache/
+cad/parts/_src/

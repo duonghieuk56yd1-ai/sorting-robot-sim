@@ -49,15 +49,15 @@
       <geom class="visual" type="box" pos="-0.15 -0.13 0.09" size="0.05 0.04 0.04" rgba="0.35 0.36 0.4 1"/>
       <!-- công tắc khay hạ hết: trên nắp thân, dưới mép trái khay -->
       <geom class="visual" type="box" pos="0 0.18 0.25" size="0.01 0.008 0.04" rgba="0.12 0.45 0.85 1"/>
-      <body name="wheel_l" pos="0 0.18 0.075">
+      <body name="wheel_l" pos="0 0.2555 0.085">
         <joint name="wheel_l" type="hinge" axis="0 1 0" damping="0.05"/>
-        <geom type="cylinder" size="0.075 0.0175" zaxis="0 1 0" rgba="0.08 0.08 0.09 1" mass="1.2" friction="1.2 0.01 0.001"/>
-        <geom class="visual" type="cylinder" size="0.04125 0.0195" zaxis="0 1 0" rgba="0.62 0.07 0.09 1"/>
+        <geom type="cylinder" size="0.085 0.0205" zaxis="0 1 0" rgba="0.08 0.08 0.09 1" mass="2.95" friction="1.2 0.01 0.001"/>
+        <geom class="visual" type="cylinder" size="0.04675 0.0225" zaxis="0 1 0" rgba="0.62 0.07 0.09 1"/>
       </body>
-      <body name="wheel_r" pos="0 -0.18 0.075">
+      <body name="wheel_r" pos="0 -0.2555 0.085">
         <joint name="wheel_r" type="hinge" axis="0 1 0" damping="0.05"/>
-        <geom type="cylinder" size="0.075 0.0175" zaxis="0 1 0" rgba="0.08 0.08 0.09 1" mass="1.2" friction="1.2 0.01 0.001"/>
-        <geom class="visual" type="cylinder" size="0.04125 0.0195" zaxis="0 1 0" rgba="0.62 0.07 0.09 1"/>
+        <geom type="cylinder" size="0.085 0.0205" zaxis="0 1 0" rgba="0.08 0.08 0.09 1" mass="2.95" friction="1.2 0.01 0.001"/>
+        <geom class="visual" type="cylinder" size="0.04675 0.0225" zaxis="0 1 0" rgba="0.62 0.07 0.09 1"/>
       </body>
       <!-- khay lật 1 phía: bản lề dọc thân ở mép phải, 2 gối đỡ bản lề trước / sau -->
       <geom class="visual" type="box" pos="0.21 -0.24 0.24" size="0.015 0.025 0.04" rgba="0.62 0.64 0.67 1"/>
@@ -65,7 +65,7 @@
       <body name="tray" pos="0 -0.24 0.27">
         <joint name="tilt" type="hinge" axis="1 0 0" range="0 40" damping="2"/>
         <geom class="visual" type="cylinder" fromto="-0.23 0 0 0.23 0 0" size="0.012" rgba="0.62 0.64 0.67 1"/>
-        <geom name="tray" type="box" pos="0 0.24 0.03" size="0.26 0.26 0.0075" rgba="0.93 0.93 0.94 1" mass="2.5" friction="0.5 0.005 0.0001"/>
+        <geom name="tray" type="box" pos="0 0.24 0.03" size="0.26 0.26 0.0075" rgba="0.93 0.93 0.94 1" mass="4.5" friction="0.5 0.005 0.0001"/>
         <geom name="lip_f" type="box" pos="0.252 0.24 0.0525" size="0.008 0.26 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
         <geom name="lip_b" type="box" pos="-0.252 0.24 0.0525" size="0.008 0.26 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
         <geom name="lip_l" type="box" pos="0 0.492 0.0525" size="0.26 0.008 0.015" rgba="0.62 0.07 0.09 1" mass="0.1"/>
@@ -97,8 +97,8 @@
     <connect name="cyl_to_tray" body1="cyl_rod" body2="tray" anchor="0 0 0.1277"/>
   </equality>
   <actuator>
-    <velocity name="wheel_l" joint="wheel_l" kv="10" ctrlrange="-25.0 25.0" forcerange="-20.0 20.0"/>
-    <velocity name="wheel_r" joint="wheel_r" kv="10" ctrlrange="-25.0 25.0" forcerange="-20.0 20.0"/>
+    <velocity name="wheel_l" joint="wheel_l" kv="10" ctrlrange="-25.0 25.0" forcerange="-12.0 12.0"/>
+    <velocity name="wheel_r" joint="wheel_r" kv="10" ctrlrange="-25.0 25.0" forcerange="-12.0 12.0"/>
     <!-- xi lanh khí nén tác động đơn: ctrl = áp cấp vào (Pa), 0 = xả khí; lực = diện tích piston x áp -->
     <cylinder name="cyl" joint="cyl" area="0.00049087" timeconst="0.08" ctrlrange="0 600000"/>
   </actuator>

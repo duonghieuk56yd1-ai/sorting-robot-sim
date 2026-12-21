@@ -1,5 +1,6 @@
-# Thông số robot AGV phân loại: dẫn động vi sai, khay lật 1 phía (sang phải) bằng xi lanh khí nén.
-# Đây là thông số cho mô phỏng; bản vẽ chi tiết làm trên phần mềm CAD sau.
+# Thông số robot AGV phân loại: dẫn động vi sai, khay lật 1 phía (sang phải) bằng xi lanh điện 24V.
+# Bản vẽ CAD: tools/cad_robot.py -> models/robot/cad/agv.FCStd
+# Dùng chung cho mô phỏng và bản vẽ CAD.
 # Sửa file này rồi chạy: python3 tools/gen_robot.py
 # Hệ toạ độ robot: x tiến, y sang trái, z lên; gốc ở tâm hình chiếu trên mặt sàn.
 
@@ -10,13 +11,17 @@ chassis:
   top: 0.21             # mặt trên thân
   mass: 24.0            # kg (khung thép, pin, mạch)
 
-wheels:                 # 2 bánh chủ động ở giữa thân, quay ngược chiều nhau để quay tại chỗ
-  radius: 0.075         # bánh Ø150 mm
-  width: 0.035
-  track: 0.36           # khoảng cách 2 bánh
-  mass: 1.2
-  max_speed: 25.0       # rad/s ở bánh -> 1.9 m/s
-  torque: 20.0          # N.m tối đa mỗi bánh
+wheels:                 # 2 động cơ liền bánh (hub servo) ZLTECH ZLLG65ASM250 V1.0 trục đơn, thò ra ngoài khung
+  radius: 0.085         # bánh Ø170 lốp cao su (bản vẽ hãng: Ø170 ±2)
+  width: 0.041          # bề rộng lốp
+  hub_width: 0.0592     # bề dày thân động cơ theo trục (103.1 - 43.9 mm)
+  shaft: [0.014, 0.0439]  # trục ren M14x1.5 (2 mặt vát 9.9 mm), dài thò ra 43.9 mm; dây ra ở đầu trục, dài 600 mm
+  track: 0.511          # khoảng cách 2 bánh: mặt trong bánh cách tâm 225.9 mm (gá kẹp trục trong khung)
+  mass: 2.95            # kg mỗi động cơ liền bánh
+  max_speed: 25.0       # rad/s ở bánh -> 2.1 m/s (động cơ định mức 500 v/ph = 52 rad/s)
+  torque: 12.0          # N.m đỉnh mỗi bánh (định mức 4 N.m, 10 A; đỉnh 30 A)
+  motor: ZLTECH ZLLG65ASM250 V1.0, 24 V, encoder 1024 xung, 15 cặp cực, tải tối đa 100 kg / 2 bánh
+  driver: ZLAC8015D     # 2 kênh, CANopen, 20-48 V, 168 x 89 x 29.7 mm
 
 casters:                # 2 bi đỡ trước / sau, không ma sát (bi cầu tự lựa)
   radius: 0.02
@@ -24,20 +29,31 @@ casters:                # 2 bi đỡ trước / sau, không ma sát (bi cầu t�
 
 tray:                   # khay phẳng, bản lề dọc thân (trục x) ở MÉP PHẢI -> chỉ lật sang phải
   size: 0.52            # khay vuông 0.52 x 0.52 m
-  thickness: 0.015
+  thickness: 0.015      # tấm nhôm 4 mm + gân nhôm 5x11 bên dưới (tổng 15 mm)
   pivot_z: 0.27         # trục bản lề cao hơn sàn
   hinge_inset: 0.02     # trục bản lề cách mép phải khay
   lip: 0.03             # gờ chắn phía trước / sau và mép trái (mép phải để trống cho kiện trượt ra)
   max_tilt_deg: 40      # góc lật tối đa (chặn cơ khí)
-  mass: 2.5
+  mass: 4.5             # tấm 4 mm ~2.9 kg + gân + gờ 4 mm + tai bản lề
+  max_payload: 20.0     # kg, kiện nặng nhất
 
-cylinder:               # 1 xi lanh khí nén tác động đơn dưới khay: cấp khí -> đẩy mép trái lên; xả khí -> khay tự hạ
-  base: [0.0, -0.04, 0.05]   # chốt đáy trên khung (y, z; x = 0)
+cylinder:               # 2 xi lanh điện 24V có hall (đầu + đuôi robot) dưới khay, chạy đồng bộ: đẩy mép trái lên, rút về hạ khay
+  xs: [0.17, -0.17]     # vị trí x của 2 xi lanh (chốt đáy và chốt đầu cần cùng x)
+  base: [0.0, -0.04, 0.05]   # chốt đáy trên tấm đáy (y, z; x lấy theo xs)
   anchor_from_hinge: 0.16    # chốt đầu cần dưới khay, cách trục bản lề
+  force: 500            # N mỗi xi lanh (cần ~330 N/cái khi kiện 20 kg nằm sát gờ trái)
+  speed: 0.07           # m/s ở tải định mức -> lật hết 40° trong ~1.6 s
+  # 4 dòng dưới: mô phỏng MuJoCo (gen_robot.py) vẫn dùng 1 xi lanh khí nén ở x = 0, chưa đổi sang 2 xi lanh điện
   bore: 0.025           # đường kính piston Ø25 mm
   pressure: 600000      # áp khí cấp 6 bar (Pa)
   timeconst: 0.08       # thời gian nạp khí (s)
   flow_damping: 400     # cản do van tiết lưu (N.s/m): giới hạn tốc độ lật
+
+battery:                # pin cell 21700 Li-ion ghép 7S4P, nằm ngang 1 lớp trong hộp giữa 2 động cơ / 2 xi lanh; mạch đặt trên nắp hộp
+  cell: 21700           # Ø21 x 70 mm, 5000 mAh, 3.6-3.7 V
+  series: 7             # 25.9 V danh định, 29.4 V đầy, ~21 V cạn
+  parallel: 4           # 20 Ah, ~520 Wh; dòng liên tục ~40 A
+  mass: 2.6             # kg: 28 cell + BMS + hộp
 
 sensors:                # bố trí cảm biến (toạ độ m, gốc ở tâm robot trên mặt sàn)
   tof_z: 0.14           # ToF trước / sau: ngay trên cản va, dưới khay
