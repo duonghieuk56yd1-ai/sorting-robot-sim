@@ -1,0 +1,169 @@
+<!-- SINH TỰ ĐỘNG bởi tools/cad_to_mjcf.py. Đừng sửa tay. -->
+<mujoco model="agv">
+  <compiler angle="radian"/>
+
+  <default>
+    <default class="visual">
+      <geom contype="0" conaffinity="0" group="1" density="0"/>
+    </default>
+  </default>
+
+  <asset>
+    <mesh name="cad_agv_00" content_type="model/stl" file="cad/meshes/agv_00.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_01" content_type="model/stl" file="cad/meshes/agv_01.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_02" content_type="model/stl" file="cad/meshes/agv_02.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_03" content_type="model/stl" file="cad/meshes/agv_03.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_04" content_type="model/stl" file="cad/meshes/agv_04.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_05" content_type="model/stl" file="cad/meshes/agv_05.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_06" content_type="model/stl" file="cad/meshes/agv_06.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_07" content_type="model/stl" file="cad/meshes/agv_07.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_08" content_type="model/stl" file="cad/meshes/agv_08.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_09" content_type="model/stl" file="cad/meshes/agv_09.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_10" content_type="model/stl" file="cad/meshes/agv_10.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_agv_11" content_type="model/stl" file="cad/meshes/agv_11.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_cyl_barrel_12" content_type="model/stl" file="cad/meshes/cyl_barrel_12.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_cyl_barrel_13" content_type="model/stl" file="cad/meshes/cyl_barrel_13.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_cyl_barrel_14" content_type="model/stl" file="cad/meshes/cyl_barrel_14.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_cyl_rod_15" content_type="model/stl" file="cad/meshes/cyl_rod_15.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_cyl_rod_16" content_type="model/stl" file="cad/meshes/cyl_rod_16.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_tray_17" content_type="model/stl" file="cad/meshes/tray_17.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_tray_18" content_type="model/stl" file="cad/meshes/tray_18.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_tray_19" content_type="model/stl" file="cad/meshes/tray_19.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_tray_20" content_type="model/stl" file="cad/meshes/tray_20.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_tray_21" content_type="model/stl" file="cad/meshes/tray_21.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_wheel_l_22" content_type="model/stl" file="cad/meshes/wheel_l_22.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_wheel_l_23" content_type="model/stl" file="cad/meshes/wheel_l_23.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_wheel_r_24" content_type="model/stl" file="cad/meshes/wheel_r_24.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="cad_wheel_r_25" content_type="model/stl" file="cad/meshes/wheel_r_25.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+  </asset>
+
+  <worldbody>
+    <body name="agv">
+      <joint name="root" type="free"/>
+      <geom name="chassis" size="0.25 0.22 0.0875" pos="0 0 0.1225" type="box" group="3" rgba="0.17 0.17 0.19 1" mass="24"/>
+      <geom class="visual" size="0.23 0.2 0.004" pos="0 0 0.214" type="box" group="4" rgba="0.24 0.24 0.27 1"/>
+      <geom class="visual" size="0.012 0.21 0.035" pos="0.258 0 0.085" type="box" group="4" rgba="0.62 0.07 0.09 1"/>
+      <geom class="visual" size="0.012 0.21 0.035" pos="-0.258 0 0.085" type="box" group="4" rgba="0.62 0.07 0.09 1"/>
+      <geom class="visual" size="0.19 0.003 0.008" pos="0 0.222 0.18" type="box" group="4" rgba="0.2 0.9 0.4 1"/>
+      <geom class="visual" size="0.19 0.003 0.008" pos="0 -0.222 0.18" type="box" group="4" rgba="0.2 0.9 0.4 1"/>
+      <geom name="caster_f" size="0.02" pos="0.19 0 0.02" condim="1" group="3" priority="1" rgba="0.62 0.64 0.67 1" mass="0.1"/>
+      <geom name="caster_b" size="0.02" pos="-0.19 0 0.02" condim="1" group="3" priority="1" rgba="0.62 0.64 0.67 1" mass="0.1"/>
+      <geom class="visual" size="0.045 0.002" pos="0 0 0.034" type="cylinder" group="4" rgba="0.95 0.93 0.75 1"/>
+      <geom class="visual" size="0.022 0.003" pos="0 0 0.031" type="cylinder" group="4" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" size="0.02 0.015 0.006" pos="0 0 0.065" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" size="0.008 0.03 0.012" pos="0.258 0 0.14" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" size="0.008 0.03 0.012" pos="-0.258 0 0.14" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" size="0.012 0.01 0.004" pos="0.215 0.19 0.031" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" size="0.012 0.01 0.004" pos="0.215 -0.19 0.031" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" size="0.012 0.01 0.004" pos="-0.215 0.19 0.031" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" size="0.012 0.01 0.004" pos="-0.215 -0.19 0.031" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" size="0.004 0.02 0.006" pos="0.266 0.08 0.042" type="box" group="4" rgba="0.8 0.5 0.2 1"/>
+      <geom class="visual" size="0.004 0.02 0.006" pos="0.266 -0.08 0.042" type="box" group="4" rgba="0.8 0.5 0.2 1"/>
+      <geom class="visual" size="0.022 0.005" pos="-0.255 -0.14 0.165" quat="0.707107 0 0.707107 0" type="cylinder" group="4" rgba="0.95 0.78 0.1 1"/>
+      <geom class="visual" size="0.016 0.01" pos="-0.27 -0.14 0.165" quat="0.707107 0 0.707107 0" type="cylinder" group="4" rgba="0.85 0.08 0.08 1"/>
+      <geom class="visual" size="0.032 0.08" pos="-0.13 0.12 0.1" quat="0.707107 0 -0.707107 0" type="cylinder" group="4" rgba="0.55 0.57 0.6 1"/>
+      <geom class="visual" size="0.008 0.012 0.012" pos="-0.04 0.12 0.1" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" size="0.05 0.04 0.04" pos="-0.15 -0.13 0.09" type="box" group="4" rgba="0.35 0.36 0.4 1"/>
+      <geom class="visual" size="0.01 0.008 0.04" pos="0 0.18 0.25" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+      <geom class="visual" size="0.015 0.025 0.04" pos="0.21 -0.24 0.24" type="box" group="4" rgba="0.62 0.64 0.67 1"/>
+      <geom class="visual" size="0.015 0.025 0.04" pos="-0.21 -0.24 0.24" type="box" group="4" rgba="0.62 0.64 0.67 1"/>
+      <geom name="cad_agv_00" pos="1.30104e-17 -4.22839e-18 -3.88578e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.08 0.08 0.09 1" density="0" mesh="cad_agv_00"/>
+      <geom name="cad_agv_01" pos="8.32667e-16 0 -2.77556e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.1 0.2 0.45 1" density="0" mesh="cad_agv_01"/>
+      <geom name="cad_agv_02" pos="1.00614e-16 1.16226e-16 -6.10623e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.12 0.45 0.85 1" density="0" mesh="cad_agv_02"/>
+      <geom name="cad_agv_03" pos="-9.15934e-16 0 -8.60423e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.15 0.45 0.2 1" density="0" mesh="cad_agv_03"/>
+      <geom name="cad_agv_04" pos="8.04912e-16 6.93889e-16 -4.30211e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.35 0.36 0.4 1" density="0" mesh="cad_agv_04"/>
+      <geom name="cad_agv_05" pos="-9.29812e-16 0 -5.82867e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.35 0.7 0.35 1" density="0" mesh="cad_agv_05"/>
+      <geom name="cad_agv_06" pos="6.245e-17 2.47198e-17 -7.07767e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.75 0.08 0.1 1" density="0" mesh="cad_agv_06"/>
+      <geom name="cad_agv_07" pos="0 9.54098e-17 -7.21645e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.75 0.76 0.78 1" density="0" mesh="cad_agv_07"/>
+      <geom name="cad_agv_08" pos="-7.21645e-16 0 -1.11022e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.8 0.5 0.2 1" density="0" mesh="cad_agv_08"/>
+      <geom name="cad_agv_09" pos="9.02056e-16 -8.32667e-16 -7.35523e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.85 0.86 0.88 1" density="0" mesh="cad_agv_09"/>
+      <geom name="cad_agv_10" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.95 0.78 0.1 1" density="0" mesh="cad_agv_10"/>
+      <geom name="cad_agv_11" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.95 0.93 0.75 1" density="0" mesh="cad_agv_11"/>
+      <site name="imu" size="0.01" pos="0 0 0.065"/>
+      <site name="tof_f" size="0.008" pos="0.267 0 0.14" quat="0.67559 0 0.737278 0"/>
+      <site name="tof_b" size="0.008" pos="-0.267 0 0.14" quat="0.67559 0 -0.737278 0"/>
+      <site name="cliff_fl" size="0.006" pos="0.215 0.19 0.026" quat="0 1 0 0"/>
+      <site name="cliff_fr" size="0.006" pos="0.215 -0.19 0.026" quat="0 1 0 0"/>
+      <site name="cliff_bl" size="0.006" pos="-0.215 0.19 0.026" quat="0 1 0 0"/>
+      <site name="cliff_br" size="0.006" pos="-0.215 -0.19 0.026" quat="0 1 0 0"/>
+      <camera name="qr_cam" pos="0 0 0.03" fovy="70"/>
+      <body name="wheel_l" pos="0 0.18 0.075">
+        <joint name="wheel_l" damping="0.05" axis="0 1 0"/>
+        <geom size="0.075 0.0175" quat="0.707107 -0.707107 0 0" type="cylinder" group="3" friction="1.2 0.01 0.001" rgba="0.08 0.08 0.09 1" mass="1.2"/>
+        <geom class="visual" size="0.04125 0.0195" quat="0.707107 -0.707107 0 0" type="cylinder" group="4" rgba="0.62 0.07 0.09 1"/>
+        <geom name="cad_wheel_l_22" pos="0 -0.18 -0.075" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.08 0.08 0.09 1" density="0" mesh="cad_wheel_l_22"/>
+        <geom name="cad_wheel_l_23" pos="0 -0.18 -0.075" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.75 0.08 0.1 1" density="0" mesh="cad_wheel_l_23"/>
+      </body>
+      <body name="wheel_r" pos="0 -0.18 0.075">
+        <joint name="wheel_r" damping="0.05" axis="0 1 0"/>
+        <geom size="0.075 0.0175" quat="0.707107 -0.707107 0 0" type="cylinder" group="3" friction="1.2 0.01 0.001" rgba="0.08 0.08 0.09 1" mass="1.2"/>
+        <geom class="visual" size="0.04125 0.0195" quat="0.707107 -0.707107 0 0" type="cylinder" group="4" rgba="0.62 0.07 0.09 1"/>
+        <geom name="cad_wheel_r_24" pos="0 0.18 -0.075" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.08 0.08 0.09 1" density="0" mesh="cad_wheel_r_24"/>
+        <geom name="cad_wheel_r_25" pos="0 0.18 -0.075" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.75 0.08 0.1 1" density="0" mesh="cad_wheel_r_25"/>
+      </body>
+      <body name="tray" pos="0 -0.24 0.27">
+        <joint name="tilt" range="0 0.698132" damping="2" axis="1 0 0"/>
+        <geom class="visual" size="0.012 0.23" quat="0.707107 0 -0.707107 0" type="cylinder" group="4" rgba="0.62 0.64 0.67 1"/>
+        <geom name="tray" size="0.26 0.26 0.0075" pos="0 0.24 0.03" type="box" group="3" friction="0.5" rgba="0.93 0.93 0.94 1" mass="2.5"/>
+        <geom name="lip_f" size="0.008 0.26 0.015" pos="0.252 0.24 0.0525" type="box" group="3" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <geom name="lip_b" size="0.008 0.26 0.015" pos="-0.252 0.24 0.0525" type="box" group="3" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <geom name="lip_l" size="0.26 0.008 0.015" pos="0 0.492 0.0525" type="box" group="3" rgba="0.62 0.07 0.09 1" mass="0.1"/>
+        <geom class="visual" size="0.02 0.02 0.015" pos="0 0.16 0.0075" type="box" group="4" rgba="0.62 0.64 0.67 1"/>
+        <geom class="visual" size="0.012 0.004 0.008" pos="0.13 0.484 0.0525" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+        <geom class="visual" size="0.012 0.004 0.008" pos="-0.13 0.484 0.0525" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+        <geom name="cad_tray_17" pos="0 0.24 -0.27" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.12 0.45 0.85 1" density="0" mesh="cad_tray_17"/>
+        <geom name="cad_tray_18" pos="0 0.24 -0.27" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.75 0.08 0.1 1" density="0" mesh="cad_tray_18"/>
+        <geom name="cad_tray_19" pos="0 0.24 -0.27" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.75 0.76 0.78 1" density="0" mesh="cad_tray_19"/>
+        <geom name="cad_tray_20" pos="0 0.24 -0.27" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.85 0.86 0.88 1" density="0" mesh="cad_tray_20"/>
+        <geom name="cad_tray_21" pos="0 0.24 -0.27" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.95 0.95 0.96 1" density="0" mesh="cad_tray_21"/>
+        <site name="parcel_f" size="0.006" pos="0.13 0.479 0.0525" quat="0.707107 0.707107 0 0"/>
+        <site name="parcel_b" size="0.006" pos="-0.13 0.479 0.0525" quat="0.707107 0.707107 0 0"/>
+      </body>
+      <body name="cyl_barrel" pos="0 -0.04 0.05" quat="0.996216 0.0869123 0 0">
+        <joint name="cyl_base" range="-1.0472 1.0472" axis="1 0 0"/>
+        <geom class="visual" size="0.0185 0.1005" pos="0 0 0.1005" quat="0 1 0 0" type="cylinder" group="4" rgba="0.7 0.72 0.75 1" mass="0.5"/>
+        <geom class="visual" size="0.0205 0.01" pos="0 0 0.191" quat="0 1 0 0" type="cylinder" group="4" rgba="0.62 0.07 0.09 1"/>
+        <geom class="visual" size="0.02 0.03 0.015" type="box" group="4" rgba="0.62 0.64 0.67 1"/>
+        <geom class="visual" size="0.004 0.003 0.01" pos="0 0.0215 0.03" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+        <geom class="visual" size="0.004 0.003 0.01" pos="0 0.0215 0.166" type="box" group="4" rgba="0.12 0.45 0.85 1"/>
+        <geom name="cad_cyl_barrel_12" pos="0 0.0307374 -0.0561713" quat="0.996216 -0.0869123 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.75 0.08 0.1 1" density="0" mesh="cad_cyl_barrel_12"/>
+        <geom name="cad_cyl_barrel_13" pos="0 0.0307374 -0.0561713" quat="0.996216 -0.0869123 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.75 0.76 0.78 1" density="0" mesh="cad_cyl_barrel_13"/>
+        <geom name="cad_cyl_barrel_14" pos="0 0.0307374 -0.0561713" quat="0.996216 -0.0869123 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.85 0.86 0.88 1" density="0" mesh="cad_cyl_barrel_14"/>
+        <body name="cyl_rod" pos="0 0 0.1032">
+          <joint name="cyl" type="slide" range="0 0.1127" armature="0.05" damping="400"/>
+          <geom class="visual" size="0.006 0.06385" pos="0 0 0.06385" quat="0 1 0 0" type="cylinder" group="4" rgba="0.88 0.89 0.9 1" mass="0.15"/>
+          <geom name="cad_cyl_rod_15" pos="0 0.0307374 -0.159371" quat="0.996216 -0.0869123 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.75 0.76 0.78 1" density="0" mesh="cad_cyl_rod_15"/>
+          <geom name="cad_cyl_rod_16" pos="0 0.0307374 -0.159371" quat="0.996216 -0.0869123 0 0" type="mesh" contype="0" conaffinity="0" group="2" rgba="0.95 0.95 0.96 1" density="0" mesh="cad_cyl_rod_16"/>
+          <site name="rod_tip" size="0.008" pos="0 0 0.1277"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <equality>
+    <connect name="cyl_to_tray" body1="cyl_rod" body2="tray" anchor="0 0 0.1277"/>
+  </equality>
+
+  <actuator>
+    <general name="wheel_l" joint="wheel_l" ctrlrange="-25 25" forcerange="-20 20" input="vel" biastype="affine" gainprm="10" biasprm="0 0 -10"/>
+    <general name="wheel_r" joint="wheel_r" ctrlrange="-25 25" forcerange="-20 20" input="vel" biastype="affine" gainprm="10" biasprm="0 0 -10"/>
+    <general name="cyl" joint="cyl" ctrlrange="0 600000" dyntype="filter" dynprm="0.08" input="pressure" biastype="affine" gainprm="0.00049087"/>
+  </actuator>
+
+  <sensor>
+    <jointpos joint="wheel_l" name="enc_l"/>
+    <jointpos joint="wheel_r" name="enc_r"/>
+    <jointpos joint="tilt" name="tilt"/>
+    <jointpos joint="cyl" name="cyl_pos"/>
+    <gyro site="imu" name="gyro"/>
+    <accelerometer site="imu" name="accel"/>
+    <rangefinder site="tof_f" name="tof_f"/>
+    <rangefinder site="tof_b" name="tof_b"/>
+    <rangefinder site="cliff_fl" name="cliff_fl"/>
+    <rangefinder site="cliff_fr" name="cliff_fr"/>
+    <rangefinder site="cliff_bl" name="cliff_bl"/>
+    <rangefinder site="cliff_br" name="cliff_br"/>
+    <rangefinder site="parcel_f" name="parcel_f"/>
+    <rangefinder site="parcel_b" name="parcel_b"/>
+  </sensor>
+</mujoco>
