@@ -350,7 +350,7 @@ add(H1("CHƯƠNG 5. ROBOT – PHẦN ĐIỆN TỬ"),
 // ------------------------------------------------------------------ CHƯƠNG 6
 add(H1("CHƯƠNG 6. PHẦN MỀM VÀ THUẬT TOÁN"),
   P("Máy chủ điều phối quyết định mọi thứ ở tầm đội: nhận đơn, giao việc, lập đường, khoá ô, gỡ kẹt, mở cửa trạm nhận hàng. Robot chỉ làm việc ở tầm ô: chạy tới ô được phép, báo vị trí, lật khay khi được lệnh. Hình 6.1 cho thấy các tầng và file code tương ứng; Hình 6.2 là vòng đời một robot."),
-  P("**Cách đọc chương này:** mỗi thuật toán đặt trong một khung xanh có số hiệu (Thuật toán 6.x), ghi rõ hàm trong repo và kết quả đối chiếu với code: ✔ khớp code; ✎ đã sửa theo code vì bản báo cáo trước viết khác; ✚ mới thêm. Danh sách đầy đủ ở Danh mục thuật toán; các điểm đã sửa so với bản trước tổng hợp ở Phụ lục A."),
+  P("**Cách đọc chương này:** mỗi thuật toán đặt trong một khung xanh có số hiệu (Thuật toán 6.x), ghi rõ hàm trong repo và kết quả đối chiếu với code: ✔ khớp code; ✎ đã sửa theo code vì bản báo cáo trước viết khác; ✚ mới thêm. Danh sách đầy đủ ở Danh mục thuật toán."),
   ...fig("6_2_cac_tang.png", "Hình 6.1: Các tầng của phần mềm điều phối và file code tương ứng", 15),
   H2("6.1. Điều khiển một robot"),
   P("Bộ điều khiển một robot nhận hàng đợi lệnh goto (chạy tới điểm), face (quay tại chỗ), face_right_to (quay cho điểm nằm bên phải), tilt / level (lật / hạ khay), wait; mỗi chu kỳ 40 ms tính vận tốc hai bánh."),
@@ -570,39 +570,6 @@ add(H1("CHƯƠNG 8. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN"),
   BUL("Đưa bộ điều phối vào cầu nối ROS 2 để xem cả đội làm việc trên RViz; thêm lệnh lật khay qua ROS 2."),
   BUL("Hoàn thiện bản vẽ chi tiết khung nhôm trên FreeCAD, xuất STL đưa vào mô phỏng làm hình hiển thị (hướng dẫn: docs/huong_dan_freecad), cập nhật lại thông số trong config/robot.yaml."),
   P("Mã nguồn: github.com/hungnq676/sorting-robot-sim (bản gốc của nhóm); các thay đổi của bản báo cáo này nằm ở bản fork github.com/duonghieuk56yd1-ai/sorting-robot-sim, nhánh claude/laughing-davinci-dkoxvu."),
-);
-
-// ------------------------------------------------------------------ PHỤ LỤC
-add(H1("PHỤ LỤC A. ĐỐI CHIẾU VỚI BẢN BÁO CÁO TRƯỚC"),
-  P("Bảng dưới liệt kê các chỗ bản báo cáo trước (bản PDF) viết khác với code hiện tại trong repo, và các thay đổi thiết kế robot theo bản vẽ FreeCAD của nhóm. Người sửa bản sau có thể dò theo bảng này."),
-  table("Bảng A.1: Các điểm đã sửa so với bản báo cáo trước", ["Mục", "Bản trước (PDF)", "Bản này (theo repo)"], [
-    ["Khu nhận hàng (2.1, 6.2)", "13 dãy giữa chỉ đi lên, 2 dãy mép N01, N15 là lối xuống", "8 dãy lẻ đi lên, 7 dãy chẵn đi xuống, xen kẽ; robot có kiện đi ngang 1 ô là có lối xuống"],
-    ["Đơn hàng (6.5)", "Không có; lỗ đích ngẫu nhiên", "Đơn có sẵn lỗ đích; băng đông / vắng, có lúc ngừng; địa chỉ không đều (Thuật toán 6.7)"],
-    ["Giao việc (6.5)", "Dãy còn chỗ thì gọi robot rảnh gần nhất", "Chỉ gọi tới dãy có kiện; ≤ số kiện, ≤ sức chứa; dãy chờ lâu nhất trước; dãy hết đơn thì thả robot (Thuật toán 6.9)"],
-    ["Băng tải (2.1)", "Băng dừng khi máng có kiện", "Thêm tích luỹ theo vùng 0.75 m, vùng đầu băng 0.8 m, chờ 1.5 s sau khi đóng cửa (Thuật toán 6.8)"],
-    ["Khoá ô (6.4)", "Khoá trước tối đa 3 ô, nhả ở 0.66 m", "Thêm: không khoá lối vào ô cụt khi robot khác còn trong đó (Thuật toán 6.5)"],
-    ["Đổ hàng (6.1)", "Quay cho lỗ bên phải, cấp khí, chờ 0.5 s, xả khí", "Tiến 10 cm về phía lỗ trước khi quay; ô cạnh lỗ chỉ giữ 6.4 s (Thuật toán 6.2)"],
-    ["Nhận biết có kiện", "Cảm biến có kiện báo", "1 trong 2 tia ToF < 0.45 m và chạm đúng kiện, không đoán theo khoảng cách (Thuật toán 6.10)"],
-    ["Kết quả cả đội (7.4)", "200–585 kiện/giờ", "850 kiện/giờ (8 phút, 1 800 đơn/giờ)"],
-    ["Kết cấu robot (3)", "Thân hộp kín, 1 xi lanh Ø25, BLDC liền bánh, pin khối", "Khung nhôm hở, 2 xi lanh Ø20, BLDC có hộp số, pin 8S2P ghép cell 32700 (theo ảnh FreeCAD của nhóm)"],
-    ["Camera QR (4)", "(0, 0, 30) sát gầm: chỉ thấy 42 mm, nhỏ hơn mã 80 mm", "(0, 0, 115) trên giá, nhìn qua lỗ sàn: thấy 161 mm; thêm thuật toán đọc mã (Thuật toán 5.1)"],
-    ["Mô hình mô phỏng", "Mô-men bánh 20 N·m; mã QR vẽ 100 mm; cản va chỉ là hình vẽ", "Mô-men bánh 3 N·m (khớp mục 3.2); mã QR 80 mm; cản va có va chạm và công tắc"],
-    ["Mục lục, danh mục", "Chưa có số trang", "Có số trang; thêm Danh mục thuật toán"],
-  ], [2.4, 3.8, 4.6]),
-);
-add(H1("PHỤ LỤC B. CHẠY LẠI CÁC KẾT QUẢ"),
-  P("Các lệnh chạy trong thư mục repo (cần Python 3.10+, cài thư viện bằng pip install -r requirements.txt). Máy không có màn hình thì thêm MUJOCO_GL=egl trước lệnh."),
-  table("Bảng B.1: Lệnh tạo ra từng kết quả trong báo cáo", ["Kết quả", "Lệnh"], [
-    ["Sinh robot từ config/robot.yaml", "python3 tools/gen_robot.py"],
-    ["Ảnh cấu tạo, cảm biến (Hình 3.1 – 3.3, 4.1 – 4.4)", "python3 tools/view_robot.py"],
-    ["Hình tách lớp (Hình 3.4)", "python3 tools/exploded_robot.py"],
-    ["Camera QR (Bảng 4.2, Hình 4.5)", "python3 tools/check_qr_cam.py"],
-    ["1 robot đổ hàng (Bảng 7.2)", "python3 tools/test_agv.py"],
-    ["1 vòng giao hàng (Bảng 7.3)", "python3 tools/test_fleet.py"],
-    ["Cả đội 40 robot (Bảng 7.4)", "python3 tools/run_fleet.py --minutes 8"],
-    ["Bản đồ (Hình 2.1 – 2.5)", "python3 tools/draw_map_detail.py"],
-    ["Sơ đồ khối (Hình 5.1, 5.2, 6.1, 6.2)", "python3 docs/bao_cao_v2/ve_so_do.py"],
-  ], [4.8, 6.0]),
 );
 
 // ================================================================== PHẦN ĐẦU: bìa, lời mở đầu, mục lục, danh mục

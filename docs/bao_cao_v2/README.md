@@ -10,7 +10,6 @@
 
 So với bản PDF trước:
 - Các thuật toán đặt trong **khung xanh "Thuật toán x.y"**, ghi rõ hàm trong repo và kết quả đối chiếu: ✔ khớp code, ✎ đã sửa theo code, ✚ mới thêm. Có **Danh mục thuật toán** ở đầu bài.
-- Phụ lục A liệt kê mọi chỗ đã sửa so với bản trước; Phụ lục B là lệnh chạy lại từng kết quả.
 - Robot vẽ theo ảnh FreeCAD của nhóm: khung nhôm, 2 xi lanh Ø20, pin ghép cell, động cơ có hộp số.
 
 Dựng lại từ đầu (chỉ khi cần):
