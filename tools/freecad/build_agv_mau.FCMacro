@@ -1,0 +1,200 @@
+# -*- coding: utf-8 -*-
+"""Dựng mẫu robot AGV đúng theo docs/huong_dan_ve_cad.md (mỗi khối 1 dòng trong bảng).
+
+Dùng để: đối chiếu khi tự vẽ tay, hoặc dựng nhanh bản mẫu.
+Chạy trong FreeCAD: Macro -> Macros... -> chọn file này -> Execute. Tạo file mới tên "agv" (không ghi đè file đang mở).
+Muốn xem cách vẽ 1 khối: tìm tên của nó trong file này (vd "motor_L") -> thấy loại khối, kích thước, vị trí, màu.
+"""
+import os
+import FreeCAD as App
+import FreeCADGui as Gui
+import Part
+import Draft
+
+doc = App.newDocument("agv")
+V = App.Vector
+ROT = {None: App.Rotation(), "+Y": App.Rotation(V(1, 0, 0), -90), "+X": App.Rotation(V(0, 1, 0), 90),
+       "-X": App.Rotation(V(0, 1, 0), -90), "cyl": App.Rotation(V(1, 0, 0), 9.972)}
+C = {"xam": (0.75, 0.76, 0.78), "do": (0.75, 0.08, 0.1), "den": (0.08, 0.08, 0.09), "bac": (0.85, 0.86, 0.88),
+     "xanhla": (0.35, 0.7, 0.35), "xanhladam": (0.15, 0.45, 0.2), "xanhdam": (0.1, 0.2, 0.45),
+     "xanhduong": (0.12, 0.45, 0.85), "xamdam": (0.35, 0.36, 0.4), "vangnhat": (0.95, 0.93, 0.75),
+     "dong": (0.8, 0.5, 0.2), "vang": (0.95, 0.78, 0.1), "trang": (0.95, 0.95, 0.96)}
+
+
+def color(o, c):
+    vo = o.ViewObject
+    rgb = C[c]
+    if hasattr(vo, "ShapeAppearance"):
+        m = vo.ShapeAppearance[0]
+        m.DiffuseColor = rgb
+        vo.ShapeAppearance = [m]
+    else:
+        vo.ShapeColor = rgb
+
+
+links = {}
+for n in ("agv", "wheel_l", "wheel_r", "tray", "cyl_barrel", "cyl_rod"):
+    p = doc.addObject("App::Part", n)
+    p.Label = n
+    links[n] = p
+groups = {}
+for g in ("Khung", "Dẫn động", "Nguồn", "Điều khiển", "Khí nén", "Cảm biến", "Dây điện"):
+    grp = doc.addObject("App::DocumentObjectGroup", "G")
+    grp.Label = g
+    links["agv"].addObject(grp)
+    groups[g] = grp
+
+
+def put(o, where):
+    (groups[where] if where in groups else links[where]).addObject(o)
+
+
+def box(name, L, W, H, pos, col, where):
+    o = doc.addObject("Part::Box", name)
+    o.Length, o.Width, o.Height = L, W, H
+    o.Placement = App.Placement(V(*pos), App.Rotation())
+    put(o, where)
+    color(o, col)
+    return o
+
+
+def cyl(name, R, H, pos, rot, col, where):
+    o = doc.addObject("Part::Cylinder", name)
+    o.Radius, o.Height = R, H
+    o.Placement = App.Placement(V(*pos), ROT[rot])
+    put(o, where)
+    color(o, col)
+    return o
+
+
+def sph(name, R, pos, col, where):
+    o = doc.addObject("Part::Sphere", name)
+    o.Radius = R
+    o.Placement = App.Placement(V(*pos), App.Rotation())
+    put(o, where)
+    color(o, col)
+    return o
+
+
+# Bước 2: khung
+K = "Khung"
+for i, pos in enumerate([(-250, -220, 35), (-250, 200, 35), (-250, -220, 190), (-250, 200, 190)]):
+    box(f"doc_{i}", 500, 20, 20, pos, "xam", K)
+for i, pos in enumerate([(-250, -200, 35), (230, -200, 35), (-250, -200, 190), (230, -200, 190)]):
+    box(f"ngang_{i}", 20, 400, 20, pos, "xam", K)
+for i, pos in enumerate([(-250, -220, 55), (230, -220, 55), (-250, 200, 55), (230, 200, 55)]):
+    box(f"dung_{i}", 20, 20, 135, pos, "xam", K)
+day = box("tam_day", 460, 400, 5, (-230, -200, 35), "xam", K)
+kl = box("khoet_L", 170, 45, 20, (-85, 155, 30), "xam", K)
+kr = box("khoet_R", 170, 45, 20, (-85, -200, 30), "xam", K)
+cut1 = doc.addObject("Part::Cut", "Cut")
+cut1.Base, cut1.Tool = day, kl
+put(cut1, K)
+cut2 = doc.addObject("Part::Cut", "Cut001")
+cut2.Base, cut2.Tool = cut1, kr
+put(cut2, K)
+doc.recompute()
+for o in (day, kl, kr, cut1):
+    o.Visibility = False
+color(cut2, "xam")
+box("can_truoc", 24, 420, 70, (250, -210, 50), "do", K)
+box("can_sau", 24, 420, 70, (-274, -210, 50), "do", K)
+box("goi_ban_le_1", 30, 50, 90, (195, -265, 190), "xam", K)
+box("goi_ban_le_2", 30, 50, 90, (-225, -265, 190), "xam", K)
+
+# Bước 3: dẫn động
+D = "Dẫn động"
+cyl("motor_L", 25, 85, (0, 70, 75), "+Y", "den", D)
+cyl("motor_R", 25, 85, (0, -155, 75), "+Y", "den", D)
+cyl("truc_L", 4, 10, (0, 155, 75), "+Y", "bac", D)
+cyl("truc_R", 4, 10, (0, -165, 75), "+Y", "bac", D)
+box("ga_L", 60, 5, 70, (-30, 150, 40), "xam", D)
+box("ga_R", 60, 5, 70, (-30, -155, 40), "xam", D)
+sph("bi_do_truoc", 20, (190, 0, 20), "bac", D)
+sph("bi_do_sau", 20, (-190, 0, 20), "bac", D)
+cyl("vo_bi_truoc", 25, 10, (190, 0, 25), None, "xam", D)
+cyl("vo_bi_sau", 25, 10, (-190, 0, 25), None, "xam", D)
+
+# Bước 4: pin
+cell = cyl("cell", 9.3, 65, (60, -28.5, 40), None, "xanhla", "Nguồn")
+arr = Draft.make_ortho_array(cell, v_x=V(19, 0, 0), v_y=V(0, 19, 0), v_z=V(0, 0, 1), n_x=7, n_y=4, n_z=1, use_link=False)
+doc.recompute()
+put(arr, "Nguồn")
+color(arr, "xanhla")
+box("BMS", 120, 80, 4, (55, -40, 105), "xanhladam", "Nguồn")
+
+# Bước 5
+box("hop_mach", 90, 110, 25, (-200, -55, 40), "xanhdam", "Điều khiển")
+box("IMU", 40, 30, 12, (-20, -15, 40), "xanhduong", "Điều khiển")
+box("may_nen", 100, 80, 80, (-200, -170, 40), "xamdam", "Khí nén")
+cyl("binh_khi", 32, 160, (-210, 120, 100), "+X", "bac", "Khí nén")
+box("van_dien_tu", 40, 25, 30, (-80, -80, 40), "xanhduong", "Khí nén")
+box("de_xi_lanh", 40, 30, 10, (-20, -55, 40), "xam", "Khí nén")
+CB = "Cảm biến"
+box("ToF_truoc", 16, 60, 24, (250, -30, 128), "xanhduong", CB)
+box("ToF_sau", 16, 60, 24, (-266, -30, 128), "xanhduong", CB)
+cyl("camera_QR", 22, 5, (0, 0, 28), None, "xanhduong", CB)
+cyl("den_LED_vong", 45, 2, (0, 0, 33), None, "vangnhat", CB)
+for i, pos in enumerate([(203, 180, 27), (203, -200, 27), (-227, 180, 27), (-227, -200, 27)]):
+    box(f"hut_san_{i}", 24, 20, 8, pos, "xanhduong", CB)
+box("tiep_diem_sac_1", 8, 40, 12, (274, 60, 36), "dong", K)
+box("tiep_diem_sac_2", 8, 40, 12, (274, -100, 36), "dong", K)
+cyl("nut_dung_khan_de", 22, 10, (-250, -140, 165), "-X", "vang", K)
+cyl("nut_dung_khan", 16, 20, (-260, -140, 165), "-X", "do", K)
+
+# Bước 6
+cyl("lop_L", 75, 35, (0, 162.5, 75), "+Y", "den", "wheel_l")
+cyl("mam_L", 41, 39, (0, 160.5, 75), "+Y", "do", "wheel_l")
+cyl("lop_R", 75, 35, (0, -197.5, 75), "+Y", "den", "wheel_r")
+cyl("mam_R", 41, 39, (0, -199.5, 75), "+Y", "do", "wheel_r")
+
+# Bước 7
+T = "tray"
+box("mat_khay", 520, 520, 15, (-260, -260, 292.5), "trang", T)
+box("go_truoc", 16, 520, 30, (244, -260, 307.5), "do", T)
+box("go_sau", 16, 520, 30, (-260, -260, 307.5), "do", T)
+box("go_trai", 520, 16, 30, (-260, 244, 307.5), "do", T)
+cyl("truc_ban_le", 12, 460, (-230, -240, 270), "+X", "bac", T)
+box("tai_ban_le_1", 40, 24, 14, (100, -252, 280), "xam", T)
+box("tai_ban_le_2", 40, 24, 14, (-140, -252, 280), "xam", T)
+box("tai_xi_lanh", 40, 40, 30, (-20, -100, 262.5), "xam", T)
+box("cb_co_kien_1", 24, 8, 16, (118, 236, 314.5), "xanhduong", T)
+box("cb_co_kien_2", 24, 8, 16, (-142, 236, 314.5), "xanhduong", T)
+
+# Bước 8
+cyl("than_xl", 18.5, 201, (0, -40, 50), "cyl", "bac", "cyl_barrel")
+cyl("nap_xl", 20.5, 20, (0, -71.3, 228.3), "cyl", "do", "cyl_barrel")
+cyl("chot_day", 5, 50, (-25, -40, 50), "+X", "xam", "cyl_barrel")
+cyl("can", 6, 127.7, (0, -57.9, 151.6), "cyl", "trang", "cyl_rod")
+cyl("mat_can", 8, 30, (-15, -80, 277.5), "+X", "xam", "cyl_rod")
+
+
+# Bước 9: dây (Draft Wire + Circle + Sweep)
+def day_dien(name, pts, d, col):
+    w = Draft.make_wire([V(*p) for p in pts], closed=False, face=False)
+    w.FilletRadius = 10
+    c = doc.addObject("Part::Circle", name + "_tron")
+    c.Radius = d / 2
+    c.Placement = App.Placement(V(*pts[0]), App.Rotation())
+    doc.recompute()
+    s = doc.addObject("Part::Sweep", name)
+    s.Sections = [c]
+    s.Spine = (w, [])
+    s.Solid, s.Frenet = True, True
+    doc.recompute()
+    w.Visibility = c.Visibility = False
+    for o in (w, c, s):
+        put(o, "Dây điện")
+    color(s, col)
+
+
+day_dien("pin_duong", [(100, -10, 109), (100, -10, 140), (-150, -10, 140), (-150, -10, 65)], 3, "do")
+day_dien("pin_am", [(100, 10, 109), (100, 10, 140), (-150, 10, 140), (-150, 10, 65)], 3, "den")
+day_dien("motor_trai", [(-120, 50, 65), (-120, 50, 120), (0, 110, 120), (0, 110, 100)], 3, "do")
+day_dien("motor_phai", [(-120, -50, 65), (-120, -50, 120), (0, -110, 120), (0, -110, 100)], 3, "do")
+day_dien("ong_khi_xl", [(-60, -67, 70), (-60, -67, 100), (-20, -50, 85)], 6, "xanhduong")
+doc.recompute()
+Gui.SendMsgToActiveView("ViewFit")
+Gui.activeDocument().activeView().viewIsometric()
+App.Console.PrintMessage("Đã dựng xong robot mẫu. Lưu bằng Ctrl+S nếu muốn giữ.\n")
+
