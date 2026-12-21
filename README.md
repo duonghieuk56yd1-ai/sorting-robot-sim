@@ -47,6 +47,7 @@ python3 tools/test_agv.py --view    # 1 AGV chạy xuống làn, lật khay đ�
 
 Muốn tự vẽ lại robot từng bước (để hiểu từng chi tiết): [`docs/huong_dan_ve_robot/HUONG_DAN.md`](docs/huong_dan_ve_robot/HUONG_DAN.md).
 Vẽ robot trong FreeCAD rồi đưa vào MuJoCo: [`docs/huong_dan_freecad/HUONG_DAN.md`](docs/huong_dan_freecad/HUONG_DAN.md).
+Báo cáo (bản phác thảo lần 1, định dạng PTIT, có đánh dấu thuật toán): [`docs/bao_cao_v2/`](docs/bao_cao_v2/README.md).
 
 ## Xem trên RViz (ROS 2 Humble)
 
@@ -108,7 +109,7 @@ Muốn đổi kích thước kho thì sửa `config/warehouse.yaml` rồi chạy
 - [x] World: kho lưới, lỗ thả, bao hứng, khe hở lấy bao, 15 băng tải nhận hàng, khu sạc có dock, bản đồ lưới
 - [x] Demo khu nhận hàng: băng chạy (giả lập trong script), máng dốc, cửa treo, cảm biến dừng băng, robot giả nhận kiện
 - [x] Băng tải + trạm nhận hàng trong lõi `sim/` (tools/demo_pickup.py vẫn giữ bản riêng có chu trình hẹn giờ)
-- [x] Robot: `models/robot/robot.xml` — vi sai, khay lật sang phải 40° bằng xi lanh khí nén Ø25 6 bar, 30 kg (bản vẽ CAD làm sau)
+- [x] Robot: `models/robot/robot.xml` — vi sai, khung nhôm định hình, khay lật sang phải 40° bằng 2 xi lanh khí nén Ø20 6 bar, 30 kg (theo bản vẽ FreeCAD của nhóm)
 - [x] Controller 1 robot: quay tại chỗ, chạy thẳng bám hướng, quay cho lỗ bên phải rồi lật khay; đổ đúng bao H005, H006, H142
 - [x] 40 AGV thật trong kho (mô phỏng ~1.8x thời gian thực: bước 4 ms, tắt tính cảm biến tự động); cầu nối ROS 2 dùng robot thật
 - [x] 1 vòng giao hàng trọn vẹn: dock -> nhận hàng (lùi ra khỏi gầm máng) -> đổ đúng bao -> về dock

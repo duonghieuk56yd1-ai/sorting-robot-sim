@@ -39,15 +39,20 @@ def build(xray):
     if xray:                                            # thân + nắp trong suốt để thấy xi lanh, bánh
         body = m.body("agv").id
         for g in range(m.ngeom):
-            if m.geom_bodyid[g] == body and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX and (
-                    m.geom(g).name.startswith("chassis") or m.geom_size[g][0] > 0.2):   # khung (5 khối) + nắp
+            if m.geom_bodyid[g] == body and m.geom(g).name.startswith("chassis"):   # khối va chạm (đã ẩn)
                 m.geom_rgba[g][3] = 0.22
         m.geom_rgba[m.geom("tray").id][3] = 0.45                # khay mờ để thấy xi lanh khi nhìn từ trên
     return m, mujoco.MjData(m)
 
 
+def cyl_ids(m):
+    """Các xi lanh (cyl, cyl2): dùng chung 1 van nên luôn đặt cùng 1 áp."""
+    return [i for i in range(m.nu) if m.actuator(i).name in ("cyl", "cyl2")]
+
+
 def settle(m, d, cyl, steps=1500):
-    d.ctrl[m.actuator("cyl").id] = cyl
+    for a in cyl_ids(m):
+        d.ctrl[a] = cyl
     for _ in range(steps):
         mujoco.mj_step(m, d)
 
@@ -100,14 +105,16 @@ def export():
             ("Khay lật 0.52 × 0.52 m (mặt khay cao 0.31 m)", tray_c + [-0.05, 0.1, 0.01], (0.04, 0.12), "left"),
             ("Gờ chắn trước / sau / trái (mép phải để trống)", g("lip_f") + [0, -0.18, 0.0], (0.97, 0.12), "right"),
             ("Bản lề ở mép phải: khay chỉ lật sang phải", b("tray") + [-0.1, 0, 0], (0.97, 0.26), "right"),
-            ("Xi lanh khí nén Ø25, 6 bar, hành trình 108 mm", barrel + (rod - barrel) * 0.3, (0.04, 0.34), "left"),
+            ("2 xi lanh khí nén Ø20, 6 bar, hành trình 108 mm", barrel + (rod - barrel) * 0.3, (0.04, 0.34), "left"),
+            ("Pin 8S2P: 16 cell LiFePO4 32700", [0.14, 0.06, 0.11], (0.97, 0.38), "right"),
+            ("Động cơ BLDC có hộp số", [0, 0.11, 0.105], (0.04, 0.6), "left"),
             ("Cần piston, đầu cần nối dưới khay", barrel + (rod - barrel) * 0.8, (0.04, 0.22), "left"),
             ("Bánh chủ động Ø150 (vi sai, 2 bánh)", b(wheel), (0.97, 0.50), "right"),
             ("Dải đèn trạng thái", led_p, (0.04, 0.48), "left"),
             ("Cản va trước / sau", [0.258, -0.12, 0.085], (0.04, 0.70), "left"),
             ("Cảm biến khoảng cách ToF", s("tof_f") + [-0.01, 0, 0], (0.97, 0.66), "right"),
             ("Bi đỡ Ø40 trước / sau", g("caster_f"), (0.97, 0.86), "right"),
-            ("Thân 0.50 × 0.44 m: pin, mạch, động cơ", g("chassis") + [0.12, 0.08, -0.03], (0.04, 0.86), "left"),
+            ("Khung nhôm định hình 20×20, sàn nhựa (0.50 × 0.44 m)", [0.24, 0.21, 0.2], (0.04, 0.86), "left"),
         ]
         img = r.render()
         fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
@@ -123,7 +130,7 @@ def export():
                 _label(ax, name, u, v, x_txt, ty, ha)
         ax.text(0.5 * W, 0.04 * H, "AGV phân loại: dẫn động vi sai, khay lật 1 phía bằng xi lanh khí nén — 30 kg",
                 ha="center", fontsize=17, weight="bold", color="#2A2A2E")
-        ax.text(0.5 * W, 0.965 * H, "Thân vẽ trong suốt để thấy cơ cấu bên trong. Camera đọc QR nằm dưới gầm (xem gam.png).",
+        ax.text(0.5 * W, 0.965 * H, "Khung nhôm hở nên thấy được pin, động cơ, xi lanh bên trong. Camera đọc QR nhìn xuống qua lỗ sàn (xem gam.png).",
                 ha="center", fontsize=12, color="#555")
         fig.savefig(OUT / "cau_tao.png")
         plt.close(fig)
@@ -170,7 +177,7 @@ def export():
                                     ("Bánh chủ động phải", b2("wheel_r"), 0.04, 0.82, "left"),
                                     ("Bi đỡ trước", g2("caster_f"), 0.97, 0.35, "right"),
                                     ("Bi đỡ sau", g2("caster_b"), 0.04, 0.5, "left"),
-                                    ("Camera QR trong hốc ở tâm, nhìn xuống sàn", [0, 0, 0.04], 0.97, 0.65, "right")):
+                                    ("Camera QR trên giá, nhìn qua lỗ sàn đỡ", [0, 0, 0.04], 0.97, 0.65, "right")):
             u, v = project(r2, p)
             _label(ax, name, u, v, tx, ty, ha)
         ax.text(0.5 * W, 0.05 * H, "Gầm xe (nhìn từ dưới lên)", ha="center", fontsize=17, weight="bold", color="#2A2A2E")
@@ -215,7 +222,7 @@ def export_sensors():
             ("Công tắc khay hạ hết", [0.0, 0.18, 0.27]),
             ("2 công tắc từ trên xi lanh (rút hết / đẩy hết)", d.geom_xpos[reed[1]].copy()),
             ("Cảm biến áp suất bình khí", [-0.04, 0.12, 0.10]),
-            ("IMU trên trục quay, ngay trên hốc camera", s("imu")),
+            ("IMU trên trục quay, trên giá camera", s("imu")),
             ("Cản va có công tắc hành trình", [0.258, 0.12, 0.085]),
             ("Encoder trong động cơ bánh", d.xpos[m.body("wheel_r").id].copy()),
         ], "Bố trí cảm biến – nhìn từ phía trước bên phải (cảm biến màu xanh dương)", "cam_bien_truoc.png")
@@ -233,7 +240,7 @@ def export_sensors():
         _labelled(r, r.render(), [
             ("Hụt sàn trước trái", s("cliff_fl")), ("Hụt sàn trước phải", s("cliff_fr")),
             ("Hụt sàn sau trái", s("cliff_bl")), ("Hụt sàn sau phải", s("cliff_br")),
-            ("Camera QR + đèn LED vòng (trong hốc, cao 115 mm)", [0, 0, 0.04]),
+            ("Camera QR + đèn LED vòng (trên giá, cao 115 mm)", [0, 0, 0.04]),
         ], "Gầm xe: 4 cảm biến hụt sàn ở 4 góc, camera QR ở tâm", "cam_bien_gam.png")
     drawing()
 
@@ -271,7 +278,7 @@ def drawing():
     a1.add_patch(Rectangle((-0.04, -0.04), 0.08, 0.08, fc="none", ec="#2A2A2E", ls=":", lw=1))   # mã QR 80 mm
     for xy, t, ha in (((0.42, 0.2), "ToF trước\n45° × 45°, đến 1.2 m", "left"),
                       ((-0.42, 0.2), "ToF sau\n(lùi ra khỏi máng, dock)", "right"),
-                      ((-0.2, 0.1), f"Camera QR trong hốc ở tâm:\nthấy {2 * qv * 1000:.0f} × {2 * qv * 1000:.0f} trên sàn", "left"),
+                      ((-0.2, 0.1), f"Camera QR trên giá ở tâm:\nthấy {2 * qv * 1000:.0f} × {2 * qv * 1000:.0f} trên sàn", "left"),
                       ((0.27, -0.2), "Hụt sàn ×4\n(215, ±190)", "left"),
                       ((0.0, 0.30), "Có kiện ×2 trên gờ trái, chiếu sang phải", "center")):
         a1.text(*xy, t, ha=ha, fontsize=10.5, color=BLUE, weight="bold")
@@ -301,7 +308,7 @@ def drawing():
                               (x0 + sx * se["tof_z"] / math.tan(math.radians(27.5)), 0)], fc=BLUE, alpha=0.12, ec=BLUE))
         a2.plot([sx * se["cliff_x"]] * 2, [ch["bottom"], 0], color=BLUE, lw=2)
         a2.add_patch(Rectangle((sx * se["cliff_x"] - 0.012, ch["bottom"] - 0.008), 0.024, 0.008, fc=BLUE))
-    # camera QR trong hốc ở tâm, nhìn xuống: hình nón nhìn chạm sàn rộng 2 * qv
+    # camera QR trên giá ở tâm, nhìn xuống: hình nón nhìn chạm sàn rộng 2 * qv
     zq, hw = se["qr_cam_z"], se["qr_well"] / 2
     # (bánh che tâm thân khi nhìn ngang: hốc vẽ nét đứt như đường khuất)
     a2.add_patch(Rectangle((-hw, ch["bottom"]), 2 * hw, zq + 0.02 - ch["bottom"], fc="none", ec="#2A2A2E", lw=1,
@@ -309,7 +316,7 @@ def drawing():
     a2.add_patch(Polygon([(0, zq), (qv, 0), (-qv, 0)], fc=BLUE, alpha=0.25, ec=BLUE, zorder=5))
     a2.add_patch(Rectangle((-0.014, zq), 0.028, 0.016, fc=BLUE, zorder=6))
     a2.annotate("", (-qv, -0.012), (qv, -0.012), arrowprops=dict(arrowstyle="<->", color=BLUE))
-    a2.text(0.0, -0.075, f"camera QR trong hốc, cao {zq * 1000:.0f}: thấy {2 * qv * 1000:.0f} mm trên sàn",
+    a2.text(0.0, -0.075, f"camera QR trên giá, cao {zq * 1000:.0f}: thấy {2 * qv * 1000:.0f} mm trên sàn",
             fontsize=10, color=BLUE, weight="bold", ha="center", va="top")
     a2.annotate("", (0.62, 0), (0.62, se["tof_z"]), arrowprops=dict(arrowstyle="<->", color=GREY))
     a2.text(0.63, se["tof_z"] / 2, f"{se['tof_z'] * 1000:.0f}", va="center", color=GREY)
@@ -336,7 +343,8 @@ def view(xray):
         while v.is_running():
             t0 = time.perf_counter()
             # chu kỳ 6 s: cấp khí 2 s (khay lật sang phải) rồi xả khí (khay tự hạ)
-            d.ctrl[a] = pressure if (d.time % 6.0) < 2.0 else 0.0
+            for k in cyl_ids(m):
+                d.ctrl[k] = pressure if (d.time % 6.0) < 2.0 else 0.0
             for _ in range(10):
                 mujoco.mj_step(m, d)
             v.sync()

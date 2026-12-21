@@ -38,7 +38,8 @@ class AgvController:
         self.max_tilt = math.radians(robot_cfg["tray"]["max_tilt_deg"]) * 0.9
         self.body = m.body(prefix + "agv").id
         self.a_l, self.a_r = m.actuator(prefix + "wheel_l").id, m.actuator(prefix + "wheel_r").id
-        self.a_cyl = m.actuator(prefix + "cyl").id
+        # 1 hoặc 2 xi lanh dùng chung 1 van: đặt cùng 1 áp cho mọi actuator cyl, cyl2...
+        self.a_cyl = [i for i in range(m.nu) if m.actuator(i).name in (prefix + "cyl", prefix + "cyl2")]
         self.j_tilt = m.joint(prefix + "tilt").id
         self.queue, self.cmd, self.t_cmd = [], None, 0.0
         self.cmd_last, self.seg0 = None, (0.0, 0.0)
@@ -150,4 +151,5 @@ class AgvController:
         dv = max(-A_MAX * dt, min(A_MAX * dt, v_goal - self.v))
         self.v += dv
         self._wheels(self.v, w)
-        self.d.ctrl[self.a_cyl] = self.valve
+        for a in self.a_cyl:
+            self.d.ctrl[a] = self.valve

@@ -1,22 +1,25 @@
-# Thông số robot AGV phân loại: dẫn động vi sai, khay lật 1 phía (sang phải) bằng xi lanh khí nén.
+# Thông số robot AGV phân loại: dẫn động vi sai, khay lật 1 phía (sang phải) bằng 2 xi lanh khí nén.
+# Kết cấu theo bản vẽ FreeCAD của nhóm: khung nhôm định hình hở, sàn nhựa, pack pin ghép cell, động cơ có hộp số.
 # Đây là thông số cho mô phỏng; bản vẽ chi tiết làm trên phần mềm CAD sau.
 # Sửa file này rồi chạy: python3 tools/gen_robot.py
 # Hệ toạ độ robot: x tiến, y sang trái, z lên; gốc ở tâm hình chiếu trên mặt sàn.
 
-chassis:
+chassis:               # khung nhôm định hình + sàn đỡ; khối va chạm vẫn là hộp 0.50 x 0.44 (đơn giản, chạy nhanh)
   length: 0.50          # dài (x); lọt gọn trong ô 0.8 m, chừa 15 cm mỗi bên
   width: 0.44           # rộng (y)
   bottom: 0.035         # gầm cao hơn sàn (m), đủ qua vạch sơn / khe tấm sàn
   top: 0.21             # mặt trên thân
-  mass: 24.0            # kg (khung thép, pin, mạch)
+  mass: 24.0            # kg (khung nhôm, sàn, pin, động cơ, mạch, khí nén)
+  profile: 0.02         # thanh nhôm định hình 20 x 20 mm
 
-wheels:                 # 2 bánh chủ động ở giữa thân, quay ngược chiều nhau để quay tại chỗ
+wheels:                 # 2 bánh chủ động ở giữa thân, quay ngược chiều nhau để quay tại chỗ;
+                        # mỗi bánh 1 động cơ BLDC 24 V có hộp số + encoder, đặt nằm ngang cạnh bánh
   radius: 0.075         # bánh Ø150 mm
   width: 0.035
   track: 0.36           # khoảng cách 2 bánh
   mass: 1.2
   max_speed: 25.0       # rad/s ở bánh -> 1.9 m/s
-  torque: 3.0           # N.m mỗi bánh: mô-men định mức chọn ở mục 3.2 báo cáo (cần 1.24 N.m, hệ số an toàn > 2)
+  torque: 3.0           # N.m mỗi bánh sau hộp số: định mức chọn ở mục 3.2 báo cáo (cần 1.24 N.m, hệ số an toàn > 2)
 
 casters:                # 2 bi đỡ trước / sau, không ma sát (bi cầu tự lựa)
   radius: 0.02
@@ -31,14 +34,16 @@ tray:                   # khay phẳng, bản lề dọc thân (trục x) ở M�
   max_tilt_deg: 40      # góc lật tối đa (chặn cơ khí)
   mass: 2.5
 
-cylinder:               # 1 xi lanh khí nén tác động đơn dưới khay: cấp khí -> đẩy mép trái lên; xả khí -> khay tự hạ
-  base: [0.12, -0.04, 0.06]  # chốt đáy trên khung (x, y, z). x = 0.12: lệch lên trước, chừa tâm thân cho hốc camera QR;
-                             # z = 0.06: gối chốt nằm trọn trong thân, không lòi xuống dưới gầm
+cylinder:               # 2 xi lanh khí nén tác động đơn dưới khay (đầu trước + đầu sau, chung 1 van):
+                        # cấp khí -> đẩy mép trái khay lên đều 2 đầu, khay không xoắn; xả khí -> khay tự hạ
+  count: 2              # 2 cây đặt đối xứng ở x = +base[0] và -base[0]
+  base: [0.20, -0.04, 0.06]  # chốt đáy trên khung (x, y, z). x = ±0.20: sát 2 đầu thân, chừa giữa thân cho
+                             # camera QR, động cơ, pin; z = 0.06: gối chốt nằm trên sàn đỡ
   anchor_from_hinge: 0.16    # chốt đầu cần dưới khay, cách trục bản lề
-  bore: 0.025           # đường kính piston Ø25 mm
+  bore: 0.020           # đường kính piston Ø20 mm mỗi cây (2 cây: 2 x 188 N ở 6 bar)
   pressure: 600000      # áp khí cấp 6 bar (Pa)
   timeconst: 0.08       # thời gian nạp khí (s)
-  flow_damping: 400     # cản do van tiết lưu (N.s/m): giới hạn tốc độ lật
+  flow_damping: 200     # cản do van tiết lưu (N.s/m) mỗi cây: giới hạn tốc độ lật
 
 sensors:                # bố trí cảm biến (toạ độ m, gốc ở tâm robot trên mặt sàn)
   tof_z: 0.14           # ToF trước / sau: ngay trên cản va, dưới khay
@@ -46,9 +51,9 @@ sensors:                # bố trí cảm biến (toạ độ m, gốc ở tâm 
   cliff_y: 0.19
   parcel_x: 0.13        # 2 cảm biến có kiện trên gờ trái khay, cách giữa khay +-0.13 m
   # Camera đọc QR nhìn thẳng xuống, ở tâm quay. Gầm chỉ cao 35 mm: đặt camera sát gầm thì vùng nhìn
-  # chỉ rộng 2 x 0.03 x tan35° = 42 mm, không chứa nổi mã QR. Nên camera lùi lên trong một hốc vuông
-  # khoét ở tâm thân, nhìn xuống qua lỗ ở tấm đáy: cao 115 mm -> vùng nhìn 161 mm, chứa trọn mã 80 mm
-  # kể cả khi robot lệch tâm ô 4 cm.
+  # chỉ rộng 2 x 0.03 x tan35° = 42 mm, không chứa nổi mã QR. Nên camera gắn trên giá cao, nhìn xuống
+  # qua lỗ vuông ở tâm sàn đỡ: cao 115 mm -> vùng nhìn 161 mm, chứa trọn mã 80 mm kể cả khi robot
+  # lệch tâm ô 4 cm.
   qr_cam_z: 0.115       # thấu kính cao hơn sàn
   qr_fov_deg: 70        # góc nhìn (ống kính OV9281 thường gặp)
-  qr_well: 0.13         # cạnh hốc vuông ở tâm thân (lỗ ở tấm đáy)
+  qr_well: 0.13         # cạnh lỗ vuông ở tâm sàn đỡ (khối va chạm cũng chừa hốc này)

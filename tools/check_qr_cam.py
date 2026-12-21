@@ -109,7 +109,7 @@ def main():
     ax = fig.add_axes([0.0, 0.02, 0.42, 0.9])
     ax.imshow(under)
     ax.axis("off")
-    ax.set_title("Gầm xe: camera QR nằm trong hốc ở tâm, nhìn xuống qua lỗ tấm đáy", fontsize=13)
+    ax.set_title("Gầm xe: camera QR trên giá ở tâm, nhìn xuống qua lỗ sàn đỡ", fontsize=13)
     for k, (img, t) in enumerate(imgs):
         a = fig.add_axes([0.44 + (k % 4) * 0.14, 0.52 - (k // 4) * 0.47, 0.125, 0.37])
         a.imshow(img)

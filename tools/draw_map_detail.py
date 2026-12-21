@@ -176,17 +176,17 @@ def zoom_pickup():
         ax.add_patch(Rectangle((i + 0.3, j + 2.4), 0.4, 0.4, fc="#C8A165", ec="#7A5A2A"))   # kiện trên băng
         ax.text(i + 0.5, j + 1.6 + bl - 0.4, p["conveyor"], ha="center", fontsize=8, color="white", weight="bold")
         ax.text(i + 0.5, j + 0.3, p["id"], ha="center", va="center", fontsize=8, color=RED, weight="bold")
-    a, b = (19, 13), (24, 25)
+    a, b = (19, 13), (23, 25)                            # ví dụ: dãy N03 (dãy đi lên, có chỗ chờ)
     route(ax, legal_path(a, b), BLUE)
-    route(ax, legal_path(b, (35, 12))[:], GREEN)
-    ax.add_patch(Rectangle((24.22, 23.2), 0.56, 0.6, fc="#888", ec="white", lw=2, zorder=8))
+    route(ax, legal_path(b, (19, 12))[:], GREEN)            # lùi ra, sang N04 (dãy đi xuống), về trục chính
+    ax.add_patch(Rectangle((23.22, 23.2), 0.56, 0.6, fc="#888", ec="white", lw=2, zorder=8))
     callout(ax, (24.5, 27.5), "Băng tải ngoài mép sàn (cao 0.9 m),\nkiện chạy về phía sàn", (38.3, 28.3), INK)
     callout(ax, (25.5, 26.0), "Máng dốc + cửa treo + cảm biến quang:\nmỗi máng giữ đúng 1 kiện", (38.3, 26.2), RED)
-    callout(ax, (24.5, 25.3), "Ô nhận hàng N: robot vào\nđứng dưới máng, nhận kiện,\nrồi LÙI ra", (38.3, 23.6), "#B8860B")
-    callout(ax, (24.5, 23.5), "Chỗ chờ: robot sau đứng đợi", (38.3, 21.4), INK)
-    callout(ax, (30.5, 24.5), "Hành lang ngang: robot có kiện\nnép sang dãy bên để đi ra", (38.3, 19.6), INK)
-    callout(ax, (35.5, 19.5), "N01 và N15 là lối ra:\nchỉ đi xuống trục chính", (38.3, 17.3), GREEN)
-    callout(ax, (29.5, 18.5), "13 dãy giữa: chỉ đi lên", (38.3, 15.4), BLUE)
+    callout(ax, (23.5, 25.3), "Ô nhận hàng N: robot vào\nđứng dưới máng, nhận kiện,\nrồi LÙI ra", (38.3, 23.6), "#B8860B")
+    callout(ax, (23.5, 23.5), "Chỗ chờ (chỉ dãy đi lên):\nrobot sau đứng đợi", (38.3, 21.4), INK)
+    callout(ax, (30.5, 24.5), "Hành lang ngang: robot có kiện lùi ra,\nđi ngang 1 ô sang dãy đi xuống bên cạnh", (38.3, 19.6), INK)
+    callout(ax, (24.5, 19.5), "N02, N04, …, N14 (7 dãy):\nchỉ đi xuống trục chính", (38.3, 17.3), GREEN)
+    callout(ax, (29.5, 18.5), "N01, N03, …, N15 (8 dãy): chỉ đi lên", (38.3, 15.4), BLUE)
     ax.legend(handles=[Patch(fc=BLUE, label="Tới nhận hàng"), Patch(fc=GREEN, label="Có kiện, đi ra trục chính")],
               loc="lower left", fontsize=13, bbox_to_anchor=(0.0, -0.05), ncol=2, frameon=False)
     finish(fig, ax, "b_nhan_hang.png", "B – Khu nhận hàng: 15 băng tải, mỗi băng một ô nhận hàng",

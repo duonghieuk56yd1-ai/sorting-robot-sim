@@ -1,5 +1,7 @@
 # Vẽ robot AGV lật khay trong MuJoCo, từ A đến Z
 
+> **Lưu ý (21/12/2026):** hướng dẫn này dựng **bản robot trước** (thân hộp kín, 1 xi lanh Ø25). Robot hiện tại trong repo theo bản vẽ FreeCAD của nhóm: khung nhôm hở, 2 xi lanh Ø20 ở đầu trước / sau, pin ghép cell, động cơ có hộp số (xem `config/robot.yaml`, `tools/gen_robot.py` và báo cáo `docs/bao_cao_v2/`). Cách dựng từng bước vẫn giống hệt: khớp, xi lanh khép kín bằng `connect`, cảm biến, mesh hiển thị + khối va chạm đơn giản.
+
 Hướng dẫn này dựng lại **đúng con robot của repo** (`models/robot/robot.xml`) bằng tay, qua 8 bước. Mỗi bước có sẵn một file XML mở được ngay, nên có thể vừa đọc vừa xem. Robot vẽ xong (`agv_tu_ve.xml`) giống hệt bản repo sinh ra: cùng 30.05 kg, 17 cảm biến, khay lật và hạ cùng thời gian.
 
 | Bước | File | Làm gì |
