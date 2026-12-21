@@ -18,12 +18,13 @@ import mujoco.viewer
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
+ROBOT_XML = ROOT / "models/robot/robot.xml"   # --cad: robot_cad.xml (mesh FreeCAD)
 OUT = ROOT / "media/images/robot"
 W, H = 1600, 1000
 
 
 def build(xray):
-    spec = mujoco.MjSpec.from_file(str(ROOT / "models/robot/robot.xml"))
+    spec = mujoco.MjSpec.from_file(str(ROBOT_XML))
     spec.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
     spec.visual.global_.offwidth, spec.visual.global_.offheight = W, H
     spec.visual.headlight.ambient = [0.35, 0.35, 0.35]
@@ -331,6 +332,10 @@ def view(xray):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--view", action="store_true", help="mở cửa sổ xem trực tiếp")
+    ap.add_argument("--cad", action="store_true", help="dùng mesh FreeCAD (models/robot/robot_cad.xml)")
     ap.add_argument("--solid", action="store_true", help="thân đặc (mặc định trong suốt khi xem)")
     args = ap.parse_args()
+    if args.cad:
+        global ROBOT_XML
+        ROBOT_XML = ROOT / "models/robot/robot_cad.xml"
     view(not args.solid) if args.view else export()

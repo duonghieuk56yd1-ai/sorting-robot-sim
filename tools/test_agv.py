@@ -17,6 +17,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+ROBOT_XML = ROOT / "models/robot/robot.xml"   # --cad: robot_cad.xml (mesh FreeCAD)
 sys.path.insert(0, str(ROOT))
 from controller.agv import AgvController  # noqa: E402
 from sim import load_map  # noqa: E402
@@ -27,7 +28,7 @@ PREFIX = "R01/"
 
 def build(gm, start_xy, yaw, tray_top, parcel_size=(0.15, 0.12, 0.09)):
     spec = mujoco.MjSpec.from_file(str(ROOT / "models/scene.xml"))
-    robot = mujoco.MjSpec.from_file(str(ROOT / "models/robot/robot.xml"))
+    robot = mujoco.MjSpec.from_file(str(ROBOT_XML))
     fz = gm["floor_z"]
     frame = spec.worldbody.add_frame(pos=[start_xy[0], start_xy[1], fz],
                                      quat=[math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)])
@@ -42,9 +43,13 @@ def build(gm, start_xy, yaw, tray_top, parcel_size=(0.15, 0.12, 0.09)):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--cad", action="store_true", help="dùng mesh FreeCAD (models/robot/robot_cad.xml)")
     ap.add_argument("--view", action="store_true")
     ap.add_argument("--hole", default="H005", help="id lỗ đích (xem maps/grid_map.json)")
     args = ap.parse_args()
+    if args.cad:
+        global ROBOT_XML
+        ROBOT_XML = ROOT / "models/robot/robot_cad.xml"
 
     gm = load_map()
     G = GridMap(gm)
