@@ -423,28 +423,135 @@ Dây đi lên khay chia làm 3 đoạn:
 
 ## Bước 10: Kiểm tra rồi xuất sang MuJoCo
 
-1. Chọn tất cả → Part → **Check geometry**: không được có lỗi đỏ.
-2. Kiểm tra 8 hộp có Placement = 0 và khay đang nằm ngang. Ctrl+S.
-3. Macro → Macros… → *User macros location* chọn `tools/freecad` → `export_links.FCMacro` → **Execute**.
-   - Macro xuất mesh theo từng hộp và màu vào `models/robot/cad/meshes/` + `manifest.json`.
-   - Report view phải báo `Link chưa có trong CAD: không`.
-   - Muốn xuất **bản đầy đủ** thì mở `models/robot/cad/agv.FCStd` rồi chạy cùng macro này. File đó không có 8 hộp nên macro tự gán theo tên vật, và tự tách 2 xi lanh theo x.
-4. Terminal VS Code:
-   ```bash
-   python3 tools/gen_robot.py          # robot.xml: 2 xi lanh điện cyl / cyl2
-   python3 tools/cad_to_mjcf.py        # robot.xml + mesh -> robot_cad.xml
-   python3 tools/view_robot.py --view --cad
-   python3 tools/test_agv.py --view --cad
+Ý tưởng: FreeCAD chỉ lo **hình dáng**. Vật lý của robot đã có sẵn trong `models/robot/robot.xml`, gồm khối lượng, khớp, xi lanh, cảm biến (sinh từ `config/robot.yaml` bằng `tools/gen_robot.py`). Bước này cắt bản vẽ thành mesh theo 8 hộp rồi "dán" mesh lên đúng body trong `robot.xml`. Kết quả là `models/robot/robot_cad.xml`: nhìn giống CAD, chạy như robot cũ.
+
+```
+agv_tu_ve.FCStd ──(macro export_links)──► cad/meshes/*.stl + manifest.json
+robot.yaml ──(gen_robot.py)──► robot.xml ──┐
+                                           ├──(cad_to_mjcf.py)──► robot_cad.xml ──► view_robot / test_agv --cad
+cad/meshes + manifest.json ────────────────┘
+```
+
+### 10.1 Kiểm tra bản vẽ trước khi xuất
+
+1. **Lỗi hình học:**
+   - Trong cây, chọn tất cả vật (click vật đầu, giữ Shift, click vật cuối).
+   - Part → **Check geometry**. Bảng kết quả không được có dòng đỏ.
+   - Có lỗi thì xoá khối đó rồi vẽ lại.
+2. **Placement 8 hộp = 0:**
+   - Click lần lượt `agv`, `wheel_l`, `wheel_r`, `tray`, `cyl_barrel`, `cyl_rod`, `cyl_barrel2`, `cyl_rod2`.
+   - Tab Data → `Placement`: Position (0, 0, 0), Angle 0.
+   - Nếu đã nhấc khay lên để chụp ảnh tách lớp (Bước 11) thì **đặt lại 0**. Không thì mesh khay sẽ lơ lửng trong MuJoCo.
+3. **Tư thế nhà:** khay nằm ngang, cần xi lanh rút hết. MuJoCo coi tư thế lúc xuất là góc 0.
+4. **Ẩn = không xuất:** vật nào đang ẩn (Space) sẽ không được xuất. Hộp/nhóm bị ẩn thì cả nội dung bên trong cũng không xuất.
+   - Phải **hiện** mọi thứ cần có trong MuJoCo.
+   - Phải **ẩn** khối thay thế đã thay bằng STEP, nắp máng dây, khối phụ.
+   - Khối gốc và khối cắt của lệnh Cut tự ẩn, không cần làm gì.
+5. **Kiểm tra vật nằm đúng hộp** (rất quan trọng):
+   - Mở từng hộp trong cây.
+   - Lốp + thân động cơ phải nằm trong `wheel_l` / `wheel_r`.
+   - Mọi thứ gắn trên khay phải nằm trong `tray`.
+   - Thân / cần xi lanh trước phải nằm trong `cyl_barrel` / `cyl_rod`; xi lanh sau trong `cyl_barrel2` / `cyl_rod2`.
+   - Vật nằm sai hộp thì khi khay lật nó sẽ đứng yên, hoặc ngược lại.
+6. **Lưu file:** Ctrl+S.
+
+### 10.2 Chạy macro xuất mesh
+
+1. Để **tab bản vẽ đang mở** là tab được chọn. Macro xuất tài liệu đang active.
+2. Menu **Macro → Macros…**
+3. Ô **User macros location**: bấm `…` → chọn thư mục `sorting-robot-sim/tools/freecad` → Select. Danh sách hiện `export_links.FCMacro`, `build_zltech_mau.FCMacro`…
+   - Chỉ cần chọn 1 lần, FreeCAD tự nhớ.
+4. Chọn **`export_links.FCMacro`** → **Execute**. FreeCAD đứng khoảng 10 s với bản tự vẽ, khoảng 1 phút với bản đầy đủ `agv.FCStd`. Đó là bình thường, đừng bấm gì.
+   - Nếu hiện hộp thoại "Chọn thư mục repo sorting-robot-sim" thì chọn thư mục gốc repo (thư mục chứa `config/`, `tools/`, `models/`).
+5. Đọc **Report view** (View → Panels → Report view):
    ```
+   agv_00.stl: 12 vật, 4820 mặt
+   ...
+   wheel_r_25.stl: 2 vật, 576 mặt
+   Xong -> .../models/robot/cad. Link chưa có trong CAD: không
+   ```
+   - Mỗi dòng là 1 file STL, gồm các vật **cùng hộp + cùng màu**. Nhờ vậy màu FreeCAD được giữ nguyên trong MuJoCo.
+   - Dòng cuối phải là **`Link chưa có trong CAD: không`**. Nếu ra ví dụ `['cyl_rod2']` thì hộp đó đặt sai tên (sai chính tả, thừa dấu cách) hoặc đang trống.
+6. Kết quả trong repo:
+   - `models/robot/cad/meshes/*.stl`: mesh, đơn vị mm. Mesh cũ bị xoá trước khi ghi.
+   - `models/robot/cad/manifest.json`: danh sách file theo hộp, kèm màu (rgba) và số mặt.
+
+Xuất **bản đầy đủ** thay cho bản tự vẽ: mở `models/robot/cad/agv.FCStd` rồi chạy đúng macro này.
+- File đó không có 8 hộp, nên macro tự gán theo tên vật (bảng `RULES` đầu macro): `Banh_trai` → `wheel_l`, `Khay` → `tray`…
+- Hai xi lanh gộp chung 1 vật được tách theo x: x > 0 vào `cyl_*`, x < 0 vào `cyl_*2`.
+- Vật không khớp quy tắc nào thì vào `agv`.
+
+Mesh nặng (MuJoCo mở chậm): sửa 3 số đầu macro rồi chạy lại.
+- `LINEAR_DEFLECTION` (đang 1.0 mm): tăng lên thì thô hơn.
+- `ANGULAR_DEFLECTION` (0.6 rad).
+- `MAX_FACES` (60 000 mặt mỗi file, vượt thì tự giảm lưới).
+
+### 10.3 Chạy trong terminal VS Code
+
+Mở thư mục repo trong VS Code → menu **Terminal → New Terminal**. Terminal tự đứng ở thư mục gốc repo. Lần đầu cài thư viện:
+```bash
+pip install -r requirements.txt
+```
+
+**a. Sinh robot.xml** (vật lý). Chỉ cần chạy khi sửa `config/robot.yaml`, nhưng chạy lại cũng không sao:
+```bash
+python3 tools/gen_robot.py
+```
+Phải in ra: `robot.xml: 2 xi lanh điện dài 0.231 m khi rút, hành trình 108 mm, lực 500 N, 70 mm/s; mặt khay cao 0.308 m`.
+
+**b. Gắn mesh vào robot:**
+```bash
+python3 tools/cad_to_mjcf.py
+```
+Phải in ra: `robot_cad.xml: N mesh / 8 link`. Bản đầy đủ là 63 mesh; bản tự vẽ khoảng 57.
+
+Script làm 3 việc:
+1. Đọc `manifest.json`. Với mỗi hộp, tìm body cùng tên trong `robot.xml` (`agv`, `wheel_l`, `tray`, `cyl_barrel2`…) và gắn mesh vào body đó.
+2. Tự đổi toạ độ. Mesh xuất ở hệ toạ độ robot (mm), còn mỗi body MuJoCo có gốc riêng: bánh ở tâm trục, khay ở trục bản lề, xi lanh ở chốt đáy. Script tính ngược vị trí từng body ở tư thế nhà rồi đặt mesh cho khớp. Vì vậy Placement của 8 hộp phải bằng 0.
+3. Mesh vào **group 2**, không va chạm, không khối lượng. Khối va chạm cũ vào **group 3**, hình trang trí cũ vào **group 4**, đều ẩn mặc định. **Vật lý giữ nguyên**: robot vẫn 30 kg, va chạm vẫn bằng khối hộp đơn giản nên chạy nhanh.
+
+**c. Xem riêng robot:**
+```bash
+python3 tools/view_robot.py --view --cad
+```
+- Cửa sổ MuJoCo mở ra, robot đứng trên nền trơn. 2 xi lanh tự đẩy khay lật 3 s rồi rút về 3 s, lặp lại.
+- Chuột: kéo **trái** để xoay, kéo **phải** để dời, **lăn** để phóng to. **Space** dừng / chạy tiếp.
+- Panel trái → **Rendering → Group enable → Geom groups**: tắt 2 để ẩn mesh CAD; bật 3 để xem khối va chạm mà mô phỏng thật sự dùng (dễ giải thích khi thuyết trình).
+
+**d. Cho robot chạy trong kho:**
+```bash
+python3 tools/test_agv.py --view --cad
+```
+- Robot chở kiện từ trục chính xuống làn, tới ô thả thì quay cho lỗ nằm bên phải.
+- 2 xi lanh đẩy khay lật 40° trong khoảng 1.6 s, kiện rơi xuống bao H005, khay hạ về.
+- Thêm `--hole H142` để đổ vào lỗ khác. Đóng cửa sổ để thoát.
 
 | MuJoCo: khay ngang | Khay lật 40° (2 xi lanh đẩy 108 mm) | Nhìn từ sau |
 |---|---|---|
 | ![](huong_dan_ve_robot_zltech/hinh/mujoco_ngang.png) | ![](huong_dan_ve_robot_zltech/hinh/mujoco_lat.png) | ![](huong_dan_ve_robot_zltech/hinh/mujoco_lat_sau.png) |
 
-Trong cửa sổ MuJoCo, panel trái → **Group enable**:
-- group 2 = mesh CAD
-- group 3 = khối va chạm dùng để tính vật lý
-- group 4 = hình khối cũ
+### 10.4 Lỗi hay gặp
+
+| Thấy gì trong MuJoCo | Nguyên nhân | Sửa |
+|---|---|---|
+| Cả robot lệch / lơ lửng so với bánh | Placement của 1 hộp khác 0, hoặc vẽ sai gốc toạ độ | Đặt lại Placement hộp = 0, kiểm tra Position các khối |
+| Khay lật nhưng 1 vật đứng yên giữa không trung | Vật đó nằm trong `agv` thay vì `tray` | Kéo vật vào hộp `tray`, xuất lại |
+| Cần xi lanh không bám vào khay | Sai góc 9.972° hoặc vật xi lanh nằm sai hộp | Xem lại Bước 5 |
+| Mesh khay nằm lệch góc khi đứng yên | Lúc xuất khay đang nghiêng | Đưa khay về nằm ngang, xuất lại |
+| Thiếu một nhóm vật | Vật / nhóm đang ẩn khi xuất | Hiện lên (Space), xuất lại |
+| `cad_to_mjcf.py` báo `bỏ qua ...: robot.xml không có body này` | Tên hộp không khớp tên body | Sửa tên hộp đúng 8 tên ở Bước 1 |
+| Lỗi `No such file ... manifest.json` | Chưa chạy macro, hoặc macro ghi vào repo khác | Chạy lại 10.2, chọn đúng thư mục repo |
+| MuJoCo mở chậm, giật | Mesh quá nhiều mặt | Tăng `LINEAR_DEFLECTION`, giảm `MAX_FACES` |
+
+### 10.5 Sửa gì thì chạy lại gì
+
+| Bạn sửa | Chạy lại |
+|---|---|
+| Bản vẽ FreeCAD (hình dáng, màu, dây) | Macro `export_links.FCMacro` → `cad_to_mjcf.py` |
+| `config/robot.yaml` (kích thước, khối lượng, xi lanh) | `gen_robot.py` → `cad_to_mjcf.py`, và nhớ sửa bản vẽ cho khớp |
+| Chỉ muốn xem | `view_robot.py --view --cad` hoặc `test_agv.py --view --cad` |
+
+Xong thì commit: trong VS Code mở **Source Control** (Ctrl+Shift+G), chọn `models/robot/cad/` và `models/robot/robot_cad.xml` → nhập lời nhắn → Commit → Sync.
 
 ## Bước 11: Thuyết trình
 
