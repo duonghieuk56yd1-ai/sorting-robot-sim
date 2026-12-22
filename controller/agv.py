@@ -5,8 +5,8 @@ Lệnh (xếp hàng đợi, làm lần lượt):
                  Đích gần (< 1 m) ngay sau lưng thì chạy lùi, không quay (vd lùi ra khỏi gầm máng)
   face(yaw)      quay tại chỗ tới hướng yaw (rad)
   face_right_to(x, y)  quay tại chỗ để điểm (x, y) nằm bên PHẢI robot (phía khay lật)
-  tilt()         mở van cấp khí: khay lật sang phải tới chặn cơ khí
-  level()        xả khí: khay tự hạ về nằm ngang
+  tilt()         2 xi lanh điện đẩy ra: khay lật sang phải tới cuối hành trình
+  level()        2 xi lanh rút về: khay hạ về nằm ngang
   wait(s)        đứng yên s giây
 Vị trí lấy từ thân robot trong MuJoCo (thay cho đọc mã QR + encoder ở robot thật).
 """
@@ -34,16 +34,17 @@ class AgvController:
         self.m, self.d, self.p = m, d, prefix
         self.r = robot_cfg["wheels"]["radius"]
         self.track = robot_cfg["wheels"]["track"]
-        self.pressure = robot_cfg["cylinder"]["pressure"]
+        self.speed = robot_cfg["cylinder"]["speed"]          # m/s cần xi lanh điện
         self.max_tilt = math.radians(robot_cfg["tray"]["max_tilt_deg"]) * 0.9
         self.body = m.body(prefix + "agv").id
         self.a_l, self.a_r = m.actuator(prefix + "wheel_l").id, m.actuator(prefix + "wheel_r").id
-        self.a_cyl = m.actuator(prefix + "cyl").id
+        self.a_cyl = [m.actuator(prefix + ("cyl" if k == 0 else f"cyl{k + 1}")).id
+                      for k in range(len(robot_cfg["cylinder"]["xs"]))]
         self.j_tilt = m.joint(prefix + "tilt").id
         self.queue, self.cmd, self.t_cmd = [], None, 0.0
         self.cmd_last, self.seg0 = None, (0.0, 0.0)
         self.v = 0.0                                    # vận tốc tiến đang đặt (để giới hạn gia tốc)
-        self.valve = 0.0                                # áp cấp vào xi lanh (Pa)
+        self.valve = 0.0                                # tốc độ cần xi lanh điện (m/s): + lật, - hạ
 
     # ------------------------------------------------------------ trạng thái
     def pose(self):
@@ -139,7 +140,7 @@ class AgvController:
                 else:
                     w = max(-W_MAX, min(W_MAX, 3.0 * err))
             elif kind in ("tilt", "level"):
-                self.valve = self.pressure if kind == "tilt" else 0.0
+                self.valve = self.speed if kind == "tilt" else -self.speed
                 ang = self.tilt_angle()
                 done = ang > self.max_tilt if kind == "tilt" else ang < math.radians(1)
                 if done or t - self.t_cmd > 3.0:

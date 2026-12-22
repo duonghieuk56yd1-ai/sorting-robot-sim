@@ -1,0 +1,96 @@
+# -*- coding: utf-8 -*-
+"""FreeCAD macro: xuất mesh theo từng link MuJoCo -> models/robot/cad/meshes/*.stl + manifest.json
+
+Quy ước trong cây FreeCAD (Label phải ĐÚNG tên body trong models/robot/robot.xml):
+    agv, wheel_l, wheel_r, tray, cyl_barrel, cyl_rod
+Mọi vật thể (solid) nằm bên trong 1 nhóm/Part/Link có Label như trên thuộc về link đó (kể cả dây điện).
+Vật thể bị ẩn (Visibility = False) không xuất. Gốc toạ độ: tâm robot trên mặt sàn, X tiến, Y trái, Z lên, đơn vị mm.
+Tư thế lúc xuất = tư thế "nhà": khay nằm ngang, cần xi lanh rút hết.
+
+Chạy: Macro -> Macros... -> chọn file này -> Execute.
+"""
+import json
+import os
+
+import FreeCAD as App
+import Mesh
+import MeshPart
+import Part
+
+LINKS = ("agv", "wheel_l", "wheel_r", "tray", "cyl_barrel", "cyl_rod")
+LINEAR_DEFLECTION = 0.3      # mm: nhỏ -> mịn hơn nhưng file nặng
+ANGULAR_DEFLECTION = 0.35    # rad
+
+doc = App.ActiveDocument
+try:                                                                  # macro nằm ở <repo>/tools/freecad/
+    repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+except NameError:
+    from PySide import QtGui
+    repo = QtGui.QFileDialog.getExistingDirectory(None, "Chọn thư mục repo sorting-robot-sim")
+OUT = os.path.join(repo, "models", "robot", "cad")
+os.makedirs(os.path.join(OUT, "meshes"), exist_ok=True)
+
+
+def color_of(obj):
+    lo = obj.getLinkedObject(True)
+    vo = getattr(lo, "ViewObject", None)
+    if vo is None:
+        return (0.7, 0.7, 0.7, 1.0)
+    if hasattr(vo, "ShapeAppearance") and vo.ShapeAppearance:          # FreeCAD >= 1.0
+        c = vo.ShapeAppearance[0].DiffuseColor
+        a = 1.0 - vo.ShapeAppearance[0].Transparency
+    else:
+        c, a = vo.ShapeColor, 1.0 - getattr(vo, "Transparency", 0) / 100.0
+    return (round(c[0], 3), round(c[1], 3), round(c[2], 3), round(a, 3))
+
+
+def children(obj):
+    lo = obj.getLinkedObject(True)
+    if lo.isDerivedFrom("PartDesign::Body"):
+        return []                                                     # Body = 1 vật, lấy Tip
+    if lo.isDerivedFrom("App::Part") or lo.isDerivedFrom("App::DocumentObjectGroup"):
+        return [c for c in lo.Group if not c.isDerivedFrom("App::Origin")]
+    return []
+
+
+buckets = {}                                                          # (link, rgba) -> [shape]
+
+
+def walk(root, obj, sub, link):
+    if not obj.Visibility:
+        return
+    link = obj.Label if obj.Label in LINKS else link
+    kids = children(obj)
+    if kids:
+        for c in kids:
+            walk(root, c, sub + c.Name + ".", link)
+        return
+    if link is None:
+        return
+    try:
+        shp = Part.getShape(root, sub, transform=True) if sub else Part.getShape(root, transform=True)
+    except Exception:
+        return
+    if shp.isNull() or not (shp.Solids or shp.Shells):
+        return
+    buckets.setdefault((link, color_of(obj)), []).append(shp)
+
+
+for r in doc.RootObjects:
+    walk(r, r, "", None)
+
+manifest = {"unit": "mm", "links": {}}
+for i, ((link, rgba), shapes) in enumerate(sorted(buckets.items())):
+    mesh = Mesh.Mesh()
+    for s in shapes:
+        mesh.addMesh(MeshPart.meshFromShape(Shape=s, LinearDeflection=LINEAR_DEFLECTION,
+                                            AngularDeflection=ANGULAR_DEFLECTION, Relative=False))
+    name = f"{link}_{i:02d}.stl"
+    mesh.write(os.path.join(OUT, "meshes", name))
+    manifest["links"].setdefault(link, []).append({"file": name, "rgba": list(rgba), "faces": mesh.CountFacets})
+    App.Console.PrintMessage(f"{name}: {len(shapes)} vật, {mesh.CountFacets} mặt\n")
+
+with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as fp:
+    json.dump(manifest, fp, indent=2, ensure_ascii=False)
+missing = [l for l in LINKS if l not in manifest["links"]]
+App.Console.PrintMessage(f"Xong -> {OUT}. Link chưa có trong CAD: {missing or 'không'}\n")

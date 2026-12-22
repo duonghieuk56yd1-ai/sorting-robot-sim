@@ -6,8 +6,8 @@ Cấu tạo:
    ├─ bánh trái / phải       hinge trục y, actuator vận tốc   -> dẫn động vi sai, quay tại chỗ
    ├─ 2 bi đỡ trước / sau     cầu không ma sát
    ├─ khay                    hinge trục x ở MÉP PHẢI           -> chỉ lật sang phải
-   └─ thân xi lanh            hinge trục x ở chốt đáy
-       └─ cần xi lanh         slide dọc thân xi lanh, actuator khí nén (cylinder): cấp khí đẩy lên, xả khí khay tự hạ
+   └─ 2 thân xi lanh điện     hinge trục x ở chốt đáy, x = cylinder.xs (đầu / đuôi): cyl_barrel, cyl_barrel2
+       └─ cần xi lanh         slide dọc thân xi lanh, actuator vận tốc (cyl, cyl2): + đẩy ra lật khay, - rút về hạ khay
             đầu cần nối với khay bằng ràng buộc connect -> cơ cấu tay quay - con trượt khép kín
 Chạy:  python3 tools/gen_robot.py
 """
@@ -45,7 +45,7 @@ def build(cfg):
     # bản lề ở mép phải khay; khay nằm về phía trái của trục bản lề
     yh = -s / 2 + tr["hinge_inset"]
     # xi lanh: chốt đáy P0 trên khung, chốt đầu cần A dưới khay (khung khay, gốc ở trục bản lề)
-    p0 = (0.0, cy["base"][1], cy["base"][2])
+    p0 = (0.0, cy["base"][1], cy["base"][2])          # x lấy theo cy["xs"] (2 xi lanh đầu / đuôi)
     anchor_local = (0.0, cy["anchor_from_hinge"], plate_z - t / 2 - 0.015)
 
     def anchor_world(theta):
@@ -62,7 +62,7 @@ def build(cfg):
     rod0 = length - rod_len                            # chỗ cần thò ra khỏi thân xi lanh
     barrel = length - 0.03
     assert rod0 > 0.03, "xi lanh quá ngắn so với hành trình cần"
-    area = math.pi * (cy["bore"] / 2) ** 2
+    tube_r, rod_r = 0.016, 0.008                       # xi lanh điện: ống ngoài Ø32, cần Ø16 (giống tools/cad_robot.py)
 
     ts = tr["mass"]
     xml = f"""<!-- SINH TỰ ĐỘNG bởi tools/gen_robot.py từ config/robot.yaml. Đừng sửa tay. -->
@@ -110,10 +110,8 @@ def build(cfg):
       <geom class="visual" type="box" pos="{L / 2 + 0.016:.4g} -0.08 {ch['bottom'] + 0.007:.4g}" size="0.004 0.02 0.006" rgba="{COPPER}"/>
       <geom class="visual" type="cylinder" fromto="{f(-L / 2, -0.14, 0.165, -L / 2 - 0.01, -0.14, 0.165)}" size="0.022" rgba="0.95 0.78 0.1 1"/>
       <geom class="visual" type="cylinder" fromto="{f(-L / 2 - 0.01, -0.14, 0.165, -L / 2 - 0.03, -0.14, 0.165)}" size="0.016" rgba="0.85 0.08 0.08 1"/>
-      <!-- bình khí 0.5 l + cảm biến áp, máy nén mini (trong thân) -->
-      <geom class="visual" type="cylinder" fromto="{f(-0.21, 0.12, 0.10, -0.05, 0.12, 0.10)}" size="0.032" rgba="0.55 0.57 0.6 1"/>
-      <geom class="visual" type="box" pos="-0.04 0.12 0.10" size="0.008 0.012 0.012" rgba="{SENSOR}"/>
-      <geom class="visual" type="box" pos="-0.15 -0.13 0.09" size="0.05 0.04 0.04" rgba="0.35 0.36 0.4 1"/>
+      <!-- hộp pin 21700 7S4P ở giữa thân, tấm mạch trên nắp hộp -->
+      <geom class="visual" type="box" pos="0 0 0.0687" size="0.14 0.117 0.0167" rgba="0.3 0.32 0.36 1"/>
       <!-- công tắc khay hạ hết: trên nắp thân, dưới mép trái khay -->
       <geom class="visual" type="box" pos="0 {s / 2 - 0.08:.4g} {ch['top'] + 0.04:.4g}" size="0.01 0.008 0.04" rgba="{SENSOR}"/>
 """
@@ -135,45 +133,52 @@ def build(cfg):
       <body name="tray" pos="0 {yh:.4g} {pz}">
         <joint name="tilt" type="hinge" axis="1 0 0" range="0 {tr['max_tilt_deg']}" damping="2"/>
         <geom class="visual" type="cylinder" fromto="{f(-s / 2 + 0.03, 0, 0, s / 2 - 0.03, 0, 0)}" size="0.012" rgba="{STEEL}"/>
-        <geom name="tray" type="box" pos="0 {s / 2 - tr['hinge_inset']:.4g} {plate_z}" size="{f(s / 2, s / 2, t / 2)}" rgba="{WHITE}" mass="{ts}" friction="0.5 0.005 0.0001"/>
+        <geom name="tray" type="box" pos="0 {s / 2 - tr['hinge_inset']:.4g} {plate_z}" size="{f(s / 2, s / 2, t / 2)}" rgba="{WHITE}" mass="{ts}" friction="0.5 0.005 0.0001" priority="1"/>
         <geom name="lip_f" type="box" pos="{s / 2 - 0.008:.4g} {s / 2 - tr['hinge_inset']:.4g} {plate_z + t / 2 + tr['lip'] / 2:.4g}" size="{f(0.008, s / 2, tr['lip'] / 2)}" rgba="{RED}" mass="0.1"/>
         <geom name="lip_b" type="box" pos="{-s / 2 + 0.008:.4g} {s / 2 - tr['hinge_inset']:.4g} {plate_z + t / 2 + tr['lip'] / 2:.4g}" size="{f(0.008, s / 2, tr['lip'] / 2)}" rgba="{RED}" mass="0.1"/>
         <geom name="lip_l" type="box" pos="0 {s - tr['hinge_inset'] - 0.008:.4g} {plate_z + t / 2 + tr['lip'] / 2:.4g}" size="{f(s / 2, 0.008, tr['lip'] / 2)}" rgba="{RED}" mass="0.1"/>
         <geom class="visual" type="box" pos="{f(*anchor_local)}" size="0.02 0.02 0.015" rgba="{STEEL}"/>
         <!-- 2 cảm biến có kiện: mặt trong gờ trái, chiếu ngang khay sang mép phải -->
 {parcel}      </body>
-      <!-- xi lanh khí nén: thân quay quanh chốt đáy, cần trượt ra; đầu cần nối khay (equality connect) -->
-      <body name="cyl_barrel" pos="{f(*p0)}" euler="{alpha:.4g} 0 0">
-        <joint name="cyl_base" type="hinge" axis="1 0 0" range="-60 60"/>
-        <geom class="visual" type="cylinder" fromto="0 0 0 0 0 {barrel:.4g}" size="{cy['bore'] / 2 + 0.006:.4g}" rgba="0.70 0.72 0.75 1" mass="0.5" density="1000"/>
-        <geom class="visual" type="cylinder" fromto="0 0 {barrel - 0.02:.4g} 0 0 {barrel:.4g}" size="{cy['bore'] / 2 + 0.008:.4g}" rgba="{RED}"/>
-        <geom class="visual" type="box" size="0.02 0.03 0.015" rgba="{STEEL}"/>
-        <!-- 2 công tắc từ (reed) trên thân xi lanh: piston ở đầu rút / đầu đẩy -->
-        <geom class="visual" type="box" pos="0 {cy['bore'] / 2 + 0.009:.4g} 0.03" size="0.004 0.003 0.01" rgba="{SENSOR}"/>
-        <geom class="visual" type="box" pos="0 {cy['bore'] / 2 + 0.009:.4g} {barrel - 0.035:.4g}" size="0.004 0.003 0.01" rgba="{SENSOR}"/>
-        <body name="cyl_rod" pos="0 0 {rod0:.4g}">
-          <joint name="cyl" type="slide" axis="0 0 1" range="0 {stroke + 0.005:.4g}" armature="0.05" damping="{cy['flow_damping']}"/>
-          <geom class="visual" type="cylinder" fromto="0 0 0 0 0 {rod_len:.4g}" size="0.006" rgba="0.88 0.89 0.9 1" mass="0.15" density="1000"/>
-          <site name="rod_tip" pos="0 0 {rod_len:.4g}" size="0.008"/>
+      <!-- 2 xi lanh điện 24 V đầu / đuôi: thân quay quanh chốt đáy, cần trượt ra; đầu cần nối khay (equality connect) -->
+"""
+    for k, xa in enumerate(cy["xs"]):
+        sfx = "" if k == 0 else str(k + 1)
+        so = 1 if xa > 0 else -1                       # động cơ xi lanh lệch ra phía ngoài
+        xml += f"""      <body name="cyl_barrel{sfx}" pos="{f(xa, p0[1], p0[2])}" euler="{alpha:.4g} 0 0">
+        <joint name="cyl_base{sfx}" type="hinge" axis="1 0 0" range="-60 60"/>
+        <geom class="visual" type="cylinder" fromto="0 0 0.03 0 0 {barrel:.4g}" size="{tube_r}" rgba="0.80 0.82 0.85 1" mass="1.2" density="1000"/>
+        <geom class="visual" type="box" pos="{so * 0.022:.4g} 0 0.039" size="0.034 0.019 0.025" rgba="0.80 0.82 0.85 1"/>
+        <geom class="visual" type="cylinder" fromto="{f(so * 0.038, 0, 0.045, so * 0.038, 0, 0.135)}" size="0.018" rgba="0.18 0.18 0.2 1"/>
+        <geom class="visual" type="box" size="0.0075 0.01 0.02" rgba="{STEEL}"/>
+        <body name="cyl_rod{sfx}" pos="0 0 {rod0:.4g}">
+          <joint name="cyl{sfx}" type="slide" axis="0 0 1" range="0 {stroke + 0.005:.4g}" armature="0.05" damping="20"/>
+          <geom class="visual" type="cylinder" fromto="0 0 0 0 0 {rod_len:.4g}" size="{rod_r}" rgba="0.88 0.89 0.9 1" mass="0.3" density="1000"/>
+          <site name="rod_tip{sfx}" pos="0 0 {rod_len:.4g}" size="0.008"/>
         </body>
       </body>
-    </body>
+"""
+    eq = "".join(f"""    <connect name="cyl_to_tray{'' if k == 0 else k + 1}" body1="cyl_rod{'' if k == 0 else k + 1}" body2="tray" anchor="0 0 {rod_len:.4g}"/>
+""" for k in range(len(cy["xs"])))
+    act = "".join(f"""    <velocity name="cyl{'' if k == 0 else k + 1}" joint="cyl{'' if k == 0 else k + 1}" kv="20000" ctrlrange="{-cy['speed']} {cy['speed']}" forcerange="{-cy['force']} {cy['force']}"/>
+""" for k in range(len(cy["xs"])))
+    sen = "".join(f"""    <jointpos name="cyl{'' if k == 0 else k + 1}_pos" joint="cyl{'' if k == 0 else k + 1}"/>
+""" for k in range(len(cy["xs"])))
+    xml += f"""    </body>
   </worldbody>
   <equality>
-    <connect name="cyl_to_tray" body1="cyl_rod" body2="tray" anchor="0 0 {rod_len:.4g}"/>
-  </equality>
+{eq}  </equality>
   <actuator>
     <velocity name="wheel_l" joint="wheel_l" kv="10" ctrlrange="{-wh['max_speed']} {wh['max_speed']}" forcerange="{-wh['torque']} {wh['torque']}"/>
     <velocity name="wheel_r" joint="wheel_r" kv="10" ctrlrange="{-wh['max_speed']} {wh['max_speed']}" forcerange="{-wh['torque']} {wh['torque']}"/>
-    <!-- xi lanh khí nén tác động đơn: ctrl = áp cấp vào (Pa), 0 = xả khí; lực = diện tích piston x áp -->
-    <cylinder name="cyl" joint="cyl" area="{area:.5g}" timeconst="{cy['timeconst']}" ctrlrange="0 {cy['pressure']:.6g}"/>
-  </actuator>
+    <!-- xi lanh điện (động cơ DC + vít me): ctrl = tốc độ cần (m/s), + đẩy ra lật khay, - rút về hạ khay;
+         lực giới hạn ở lực đẩy định mức, chạy tới cuối hành trình thì dừng (công tắc hành trình / chặn cơ khí) -->
+{act}  </actuator>
   <sensor>
     <jointpos name="enc_l" joint="wheel_l"/>
     <jointpos name="enc_r" joint="wheel_r"/>
     <jointpos name="tilt" joint="tilt"/>
-    <jointpos name="cyl_pos" joint="cyl"/>
-    <gyro name="gyro" site="imu"/>
+{sen}    <gyro name="gyro" site="imu"/>
     <accelerometer name="accel" site="imu"/>
     <rangefinder name="tof_f" site="tof_f"/>
     <rangefinder name="tof_b" site="tof_b"/>
@@ -187,7 +192,7 @@ def build(cfg):
 </mujoco>
 """
     info = {"cyl_length": length, "cyl_angle_deg": alpha, "tray_top": pz + plate_z + t / 2, "stroke": stroke,
-            "force": area * cy["pressure"]}
+            "force": cy["force"]}
     return xml, info
 
 
@@ -196,8 +201,9 @@ def main():
     xml, info = build(cfg)
     out = ROOT / "models/robot/robot.xml"
     out.write_text(xml, encoding="utf-8")
-    print(f"{out}: xi lanh khí nén dài {info['cyl_length']:.3f} m khi rút, hành trình {info['stroke'] * 1000:.0f} mm, "
-          f"lực đẩy {info['force']:.0f} N ở {cfg['cylinder']['pressure'] / 1e5:g} bar; mặt khay cao {info['tray_top']:.3f} m")
+    print(f"{out}: {len(cfg['cylinder']['xs'])} xi lanh điện dài {info['cyl_length']:.3f} m khi rút, hành trình "
+          f"{info['stroke'] * 1000:.0f} mm, lực {info['force']:.0f} N, {cfg['cylinder']['speed'] * 1000:.0f} mm/s; "
+          f"mặt khay cao {info['tray_top']:.3f} m")
 
 
 if __name__ == "__main__":

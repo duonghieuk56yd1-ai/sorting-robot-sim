@@ -43,11 +43,7 @@ cylinder:               # 2 xi lanh điện 24V có hall (đầu + đuôi robot)
   anchor_from_hinge: 0.16    # chốt đầu cần dưới khay, cách trục bản lề
   force: 500            # N mỗi xi lanh (cần ~330 N/cái khi kiện 20 kg nằm sát gờ trái)
   speed: 0.07           # m/s ở tải định mức -> lật hết 40° trong ~1.6 s
-  # 4 dòng dưới: mô phỏng MuJoCo (gen_robot.py) vẫn dùng 1 xi lanh khí nén ở x = 0, chưa đổi sang 2 xi lanh điện
-  bore: 0.025           # đường kính piston Ø25 mm
-  pressure: 600000      # áp khí cấp 6 bar (Pa)
-  timeconst: 0.08       # thời gian nạp khí (s)
-  flow_damping: 400     # cản do van tiết lưu (N.s/m): giới hạn tốc độ lật
+  # mô phỏng (gen_robot.py): mỗi xi lanh 1 actuator vận tốc cyl / cyl2, ctrl = ±speed, lực giới hạn ±force
 
 battery:                # pin cell 21700 Li-ion ghép 7S4P, nằm ngang 1 lớp trong hộp giữa 2 động cơ / 2 xi lanh; mạch đặt trên nắp hộp
   cell: 21700           # Ø21 x 70 mm, 5000 mAh, 3.6-3.7 V

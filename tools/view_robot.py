@@ -18,12 +18,13 @@ import mujoco.viewer
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
+ROBOT_XML = ROOT / "models/robot/robot.xml"   # --cad: robot_cad.xml (mesh FreeCAD)
 OUT = ROOT / "media/images/robot"
 W, H = 1600, 1000
 
 
 def build(xray):
-    spec = mujoco.MjSpec.from_file(str(ROOT / "models/robot/robot.xml"))
+    spec = mujoco.MjSpec.from_file(str(ROBOT_XML))
     spec.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
     spec.visual.global_.offwidth, spec.visual.global_.offheight = W, H
     spec.visual.headlight.ambient = [0.35, 0.35, 0.35]
@@ -45,8 +46,12 @@ def build(xray):
     return m, mujoco.MjData(m)
 
 
+def cyl_ids(m):                                         # 2 xi lanh điện: cyl, cyl2
+    return [i for i in range(m.nu) if m.actuator(i).name.startswith("cyl")]
+
+
 def settle(m, d, cyl, steps=1500):
-    d.ctrl[m.actuator("cyl").id] = cyl
+    d.ctrl[cyl_ids(m)] = cyl                            # tốc độ cần (m/s): + lật, - hạ
     for _ in range(steps):
         mujoco.mj_step(m, d)
 
@@ -81,8 +86,8 @@ def _label(ax, name, u, v, tx, ty, ha):
 def export():
     OUT.mkdir(parents=True, exist_ok=True)
     m, d = build(xray=True)
-    settle(m, d, 0.0)
     P = m.actuator_ctrlrange[m.actuator("cyl").id][1]
+    settle(m, d, -P)
     g = lambda name: d.geom_xpos[m.geom(name).id].copy()
     b = lambda name: d.xpos[m.body(name).id].copy()
     s = lambda name: d.site_xpos[m.site(name).id].copy()
@@ -99,7 +104,7 @@ def export():
             ("Khay lật 0.52 × 0.52 m (mặt khay cao 0.31 m)", tray_c + [-0.05, 0.1, 0.01], (0.04, 0.12), "left"),
             ("Gờ chắn trước / sau / trái (mép phải để trống)", g("lip_f") + [0, -0.18, 0.0], (0.97, 0.12), "right"),
             ("Bản lề ở mép phải: khay chỉ lật sang phải", b("tray") + [-0.1, 0, 0], (0.97, 0.26), "right"),
-            ("Xi lanh khí nén Ø25, 6 bar, hành trình 108 mm", barrel + (rod - barrel) * 0.3, (0.04, 0.34), "left"),
+            ("2 xi lanh điện 24 V 500 N, hành trình 108 mm", barrel + (rod - barrel) * 0.3, (0.04, 0.34), "left"),
             ("Cần piston, đầu cần nối dưới khay", barrel + (rod - barrel) * 0.8, (0.04, 0.22), "left"),
             ("Bánh chủ động Ø150 (vi sai, 2 bánh)", b(wheel), (0.97, 0.50), "right"),
             ("Dải đèn trạng thái", led_p, (0.04, 0.48), "left"),
@@ -120,7 +125,7 @@ def export():
             ys = np.linspace(0.12, 0.88, len(group)) if len(group) > 1 else [0.5]
             for (name, u, v), ty in zip(group, ys):
                 _label(ax, name, u, v, x_txt, ty, ha)
-        ax.text(0.5 * W, 0.04 * H, "AGV phân loại: dẫn động vi sai, khay lật 1 phía bằng xi lanh khí nén — 30 kg",
+        ax.text(0.5 * W, 0.04 * H, "AGV phân loại: dẫn động vi sai, khay lật 1 phía bằng 2 xi lanh điện — 30 kg",
                 ha="center", fontsize=17, weight="bold", color="#2A2A2E")
         ax.text(0.5 * W, 0.965 * H, "Thân vẽ trong suốt để thấy cơ cấu bên trong. Camera đọc QR nằm dưới gầm (xem gam.png).",
                 ha="center", fontsize=12, color="#555")
@@ -129,8 +134,8 @@ def export():
 
         # mặt trước: 3 trạng thái khay
         imgs = []
-        for cyl, label in ((0.0, "Xả khí: khay nằm ngang (cần rút hết)"),
-                           (P, "Cấp khí 6 bar: cần đẩy 108 mm → khay lật sang phải 40°")):
+        for cyl, label in ((-P, "Xi lanh rút hết: khay nằm ngang"),
+                           (P, "2 xi lanh điện đẩy 108 mm → khay lật sang phải 40°")):
             settle(m, d, cyl)
             r.update_scene(d, camera([0, 0, 0.2], 1.3, 180, -6))
             im = r.render()[220:880, 380:1220]
@@ -146,7 +151,7 @@ def export():
 
         # các hình chiếu khác (thân đặc) + gầm xe
         m2, d2 = build(xray=False)
-        settle(m2, d2, 0.0)
+        settle(m2, d2, -P)
     with mujoco.Renderer(m2, H, W) as r2:
         for name, cam in (("canh", camera([0, 0, 0.18], 1.3, 90, -4)),
                           ("tren", camera([0, 0, 0.2], 1.3, 90, -89)),
@@ -204,7 +209,6 @@ def export_sensors():
     g = lambda name: d.geom_xpos[m.geom(name).id].copy()
     opt = mujoco.MjvOption()
     opt.flags[mujoco.mjtVisFlag.mjVIS_RANGEFINDER] = 0          # ẩn tia đo của rangefinder
-    reed = [i for i in range(m.ngeom) if m.geom_bodyid[i] == m.body("cyl_barrel").id and m.geom_size[i][0] < 0.005]
     with mujoco.Renderer(m, H, W) as r:
         r.update_scene(d, camera([0.02, 0.0, 0.17], 1.25, 150, -28), scene_option=opt)
         _labelled(r, r.render(), [
@@ -212,8 +216,7 @@ def export_sensors():
             ("2 tiếp điểm sạc", [0.268, -0.08, 0.043]),
             ("2 cảm biến có kiện trên gờ trái khay", s("parcel_f")),
             ("Công tắc khay hạ hết", [0.0, 0.18, 0.27]),
-            ("2 công tắc từ trên xi lanh (rút hết / đẩy hết)", d.geom_xpos[reed[1]].copy()),
-            ("Cảm biến áp suất bình khí", [-0.04, 0.12, 0.10]),
+            ("Hall A/B trong 2 xi lanh điện (đo hành trình)", d.xpos[m.body("cyl_barrel").id].copy()),
             ("IMU ở tâm thân, trên trục bánh", s("imu")),
             ("Cản va có công tắc hành trình", [0.258, 0.12, 0.085]),
             ("Encoder trong động cơ bánh", d.xpos[m.body("wheel_r").id].copy()),
@@ -223,7 +226,6 @@ def export_sensors():
             ("ToF 8×8 vùng phía sau (chạy lùi)", s("tof_b")),
             ("Nút dừng khẩn", [-0.28, -0.14, 0.165]),
             ("Cản va sau có công tắc hành trình", [-0.258, 0.12, 0.085]),
-            ("Bình khí 0.5 l + cảm biến áp", [-0.13, 0.12, 0.10]),
             ("Dải đèn báo trạng thái", [0.0, 0.222, 0.18]),
         ], "Bố trí cảm biến – nhìn từ phía sau", "cam_bien_sau.png")
         plane = [i for i in range(m.ngeom) if m.geom_type[i] == mujoco.mjtGeom.mjGEOM_PLANE][0]
@@ -314,14 +316,14 @@ def drawing():
 
 def view(xray):
     m, d = build(xray)
-    a = m.actuator("cyl").id
-    pressure = m.actuator_ctrlrange[a][1]
+    a = cyl_ids(m)
+    speed = m.actuator_ctrlrange[a[0]][1]
     with mujoco.viewer.launch_passive(m, d) as v:
         v.cam.lookat[:], v.cam.distance, v.cam.azimuth, v.cam.elevation = [0, 0, 0.18], 1.5, 150, -18
         while v.is_running():
             t0 = time.perf_counter()
-            # chu kỳ 6 s: cấp khí 2 s (khay lật sang phải) rồi xả khí (khay tự hạ)
-            d.ctrl[a] = pressure if (d.time % 6.0) < 2.0 else 0.0
+            # chu kỳ 6 s: đẩy 3 s (khay lật sang phải) rồi rút 3 s (khay hạ)
+            d.ctrl[a] = speed if (d.time % 6.0) < 3.0 else -speed
             for _ in range(10):
                 mujoco.mj_step(m, d)
             v.sync()
@@ -331,6 +333,10 @@ def view(xray):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--view", action="store_true", help="mở cửa sổ xem trực tiếp")
+    ap.add_argument("--cad", action="store_true", help="dùng mesh FreeCAD (models/robot/robot_cad.xml)")
     ap.add_argument("--solid", action="store_true", help="thân đặc (mặc định trong suốt khi xem)")
     args = ap.parse_args()
+    if args.cad:
+        global ROBOT_XML
+        ROBOT_XML = ROOT / "models/robot/robot_cad.xml"
     view(not args.solid) if args.view else export()
