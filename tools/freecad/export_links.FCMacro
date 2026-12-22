@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """FreeCAD macro: xuất mesh theo từng link MuJoCo -> models/robot/cad/meshes/*.stl + manifest.json
 
-Quy ước trong cây FreeCAD (Label phải ĐÚNG tên body trong models/robot/robot.xml):
-    agv, wheel_l, wheel_r, tray, cyl_barrel, cyl_rod
-Mọi vật thể (solid) nằm bên trong 1 nhóm/Part/Link có Label như trên thuộc về link đó (kể cả dây điện).
+Cách 1 (tự vẽ theo docs/huong_dan_ve_robot_zltech.md): trong cây có các Part/nhóm Label ĐÚNG tên body MuJoCo:
+    agv, wheel_l, wheel_r, tray, cyl_barrel, cyl_rod, cyl_barrel2, cyl_rod2
+  Mọi vật thể (solid) nằm bên trong 1 nhóm/Part/Link có Label như trên thuộc về link đó (kể cả dây điện).
+Cách 2 (file sinh bởi tools/cad_robot.py, không có các nhóm trên): gán theo tên vật thể (bảng RULES bên dưới),
+  còn lại thuộc agv; xi lanh gộp 2 cây (Xi_lanh_than, Xi_lanh_can) được tách theo x: x > 0 -> cyl_*, x < 0 -> cyl_*2.
 Vật thể bị ẩn (Visibility = False) không xuất. Gốc toạ độ: tâm robot trên mặt sàn, X tiến, Y trái, Z lên, đơn vị mm.
 Tư thế lúc xuất = tư thế "nhà": khay nằm ngang, cần xi lanh rút hết.
 
@@ -17,9 +19,17 @@ import Mesh
 import MeshPart
 import Part
 
-LINKS = ("agv", "wheel_l", "wheel_r", "tray", "cyl_barrel", "cyl_rod")
-LINEAR_DEFLECTION = 0.3      # mm: nhỏ -> mịn hơn nhưng file nặng
-ANGULAR_DEFLECTION = 0.35    # rad
+LINKS = ("agv", "wheel_l", "wheel_r", "tray", "cyl_barrel", "cyl_rod", "cyl_barrel2", "cyl_rod2")
+# cách 2: (tiền tố Name vật thể, link); "split" = tách solid theo x
+RULES = (("Banh_trai", "wheel_l"), ("Dong_co_banh_trai", "wheel_l"),
+         ("Banh_phai", "wheel_r"), ("Dong_co_banh_phai", "wheel_r"),
+         ("Khay", "tray"), ("Gan_khay", "tray"), ("Go_chan", "tray"), ("Tai_ban_le", "tray"), ("Gia_chot_can", "tray"),
+         ("M11_VL53L0X", "tray"), ("Gia_co_kien", "tray"), ("Mieng_chan_khay", "tray"),
+         ("Cap_khay_truoc", "tray"), ("Cap_khay_sau", "tray"),
+         ("Xi_lanh_than", ("cyl_barrel", "cyl_barrel2")), ("Xi_lanh_can", ("cyl_rod", "cyl_rod2")))
+LINEAR_DEFLECTION = 1.0      # mm: nhỏ -> mịn hơn nhưng file nặng (MuJoCo chạy chậm)
+ANGULAR_DEFLECTION = 0.6    # rad
+MAX_FACES = 60000            # mỗi file STL tối đa ~60k mặt (giảm lưới nếu vượt), để MuJoCo mở nhanh
 
 doc = App.ActiveDocument
 try:                                                                  # macro nằm ở <repo>/tools/freecad/
@@ -29,6 +39,9 @@ except NameError:
     repo = QtGui.QFileDialog.getExistingDirectory(None, "Chọn thư mục repo sorting-robot-sim")
 OUT = os.path.join(repo, "models", "robot", "cad")
 os.makedirs(os.path.join(OUT, "meshes"), exist_ok=True)
+for f_ in os.listdir(os.path.join(OUT, "meshes")):                    # xoá mesh cũ
+    if f_.endswith(".stl"):
+        os.remove(os.path.join(OUT, "meshes", f_))
 
 
 def color_of(obj):
@@ -56,6 +69,16 @@ def children(obj):
 buckets = {}                                                          # (link, rgba) -> [shape]
 
 
+BY_NAME = not any(o.Label in LINKS for o in doc.Objects)
+
+
+def rule(name):
+    for pre, link in RULES:
+        if name.startswith(pre):
+            return link
+    return "agv"
+
+
 def walk(root, obj, sub, link):
     if not obj.Visibility:
         return
@@ -65,6 +88,8 @@ def walk(root, obj, sub, link):
         for c in kids:
             walk(root, c, sub + c.Name + ".", link)
         return
+    if BY_NAME:
+        link = rule(obj.Name)
     if link is None:
         return
     try:
@@ -72,6 +97,10 @@ def walk(root, obj, sub, link):
     except Exception:
         return
     if shp.isNull() or not (shp.Solids or shp.Shells):
+        return
+    if isinstance(link, tuple):                                       # 2 xi lanh gộp chung 1 vật: tách theo x
+        for so in shp.Solids:
+            buckets.setdefault((link[0] if so.BoundBox.Center.x > 0 else link[1], color_of(obj)), []).append(so)
         return
     buckets.setdefault((link, color_of(obj)), []).append(shp)
 
@@ -85,8 +114,10 @@ for i, ((link, rgba), shapes) in enumerate(sorted(buckets.items())):
     for s in shapes:
         mesh.addMesh(MeshPart.meshFromShape(Shape=s, LinearDeflection=LINEAR_DEFLECTION,
                                             AngularDeflection=ANGULAR_DEFLECTION, Relative=False))
+    if mesh.CountFacets > MAX_FACES:                                  # dây điện, STEP linh kiện rất nhiều mặt
+        mesh.decimate(0.5, 1.0 - MAX_FACES / mesh.CountFacets)
     name = f"{link}_{i:02d}.stl"
-    mesh.write(os.path.join(OUT, "meshes", name))
+    mesh.write(os.path.join(OUT, "meshes", name))                      # STL nhị phân
     manifest["links"].setdefault(link, []).append({"file": name, "rgba": list(rgba), "faces": mesh.CountFacets})
     App.Console.PrintMessage(f"{name}: {len(shapes)} vật, {mesh.CountFacets} mặt\n")
 

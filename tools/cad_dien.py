@@ -29,8 +29,15 @@ PCB_T = 1.6
 
 
 def load_step(name):
+    """đọc STEP linh kiện qua bộ đệm .brep (cad/parts/_cache, không đưa lên git): lần đầu đọc STEP rồi ghi bộ đệm"""
+    cache = PARTS / "_cache" / (name + ".brep")
     s = Part.Shape()
-    s.read(str(PARTS / "_cache" / (name + ".brep")))
+    if cache.exists():
+        s.read(str(cache))
+    else:
+        s.read(str(PARTS / (name + ".step")))
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        s.exportBrep(str(cache))
     return s
 
 
